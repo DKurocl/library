@@ -64,7 +64,7 @@ a device, never on paper. Ship complete features only.
 
 ## M6. Metadata and imports
 
-- Steam store and artwork, Open Library, TMDB (owner key), SteamGridDB and IGDB (optional keys),
+- Steam store and artwork, Open Library, TMDB (owner key), AniList, Comic Vine (owner key), SteamGridDB and IGDB (optional keys),
   encrypted key storage; ISBN scan; TV and Books providers (a change in those apps, released with
   them); Steam owned games and time played.
 - Done when: clients are tested against recorded responses, the providers have contract tests in

@@ -1,6 +1,7 @@
 # Library and PC: what to build
 
-One record of what the owner has finished: games completed, books read, films and shows watched.
+One record of what the owner has finished: games completed; books, manga and comics read; films, shows and anime
+watched.
 The same record lives on the Pixel and on the Windows PC and keeps itself in step, with no cloud and
 no account. On the PC the same app is also the game launcher: every installed game from every store
 in one library, started from one place, with time played counted, and a few PC tools that are
@@ -23,13 +24,16 @@ App UI is English. Both apps follow `docs/FAMILY-STYLE.md` and are built from th
 |---|---|---|---|
 | Game | Want to play, Playing, Completed, Dropped | hours played | PC launcher, Steam store search, manual |
 | Book | Want to read, Reading, Read, Dropped | page or percent | Open Library search, ISBN, Books app, manual |
+| Manga | Want to read, Reading, Read, Dropped | chapters or volumes | AniList search (no key), manual |
+| Comic | Want to read, Reading, Read, Dropped | issues or volumes | Comic Vine search (owner's key), manual |
 | Film | Want to watch, Watched | none | TMDB search (owner's key), TV app, manual |
 | Show | Want to watch, Watching, Watched, Dropped | episodes | TMDB search (owner's key), TV app, manual |
+| Anime | Want to watch, Watching, Watched, Dropped | episodes | AniList search (no key), TV app, manual |
 
 Every item: title, kind, year, creator (studio, author, director), cover, status, rating (one to five
 stars, optional), notes, and **finishes**: each completion, reading or viewing is a dated entry, so
 a replay or a re-read counts again. Started and finished dates are editable. External ids (Steam app,
-Epic, GOG, ISBN, TMDB, a TV or Books entry) are kept to avoid duplicates and to refresh covers.
+Epic, GOG, ISBN, TMDB, AniList, Comic Vine, a TV or Books entry) are kept to avoid duplicates and to refresh covers.
 
 ### Screens (both apps)
 
@@ -108,7 +112,7 @@ More tools are added only after the owner chooses them.
 
 - All data stays on the two devices. No analytics, no backend, no account.
 - Metadata searches send only the searched words or id to the public source (Open Library, Steam
-  store, TMDB, SteamGridDB, IGDB). Keys are the owner's, stored encrypted (Android Keystore on the
+  store, TMDB, AniList, Comic Vine, SteamGridDB, IGDB). Keys are the owner's, stored encrypted (Android Keystore on the
   phone, Windows DPAPI on the PC) and excluded from backups.
 - The PC listens only on the local network, only for paired devices.
 

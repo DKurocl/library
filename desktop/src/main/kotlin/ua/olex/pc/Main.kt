@@ -35,7 +35,7 @@ fun PcHome() {
         Column(Modifier.fillMaxSize().padding(32.dp), Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
             Alignment.CenterHorizontally) {
             Text("Nothing here yet", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
-            Text("Games, books, films and shows you finish will appear here.", style = MaterialTheme.typography.bodyLarge,
+            Text("Everything you play, read and watch will appear here.", style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         }
     }

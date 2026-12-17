@@ -1,13 +1,51 @@
 package ua.olex.library.core
 
-/** What an item is, and the statuses it can have, in the words the apps show (SPEC.md, "Items"). */
-enum class Kind(val label: String, val statuses: List<String>, val finished: String) {
-    GAME("Game", listOf("Want to play", "Playing", "Completed", "Dropped"), "Completed"),
-    BOOK("Book", listOf("Want to read", "Reading", "Read", "Dropped"), "Read"),
-    FILM("Film", listOf("Want to watch", "Watched"), "Watched"),
-    SHOW("Show", listOf("Want to watch", "Watching", "Watched", "Dropped"), "Watched");
+/** Where an item stands. Each kind shows these in its own words and may not offer all of them. */
+enum class Status { WANT, ACTIVE, FINISHED, DROPPED }
+
+/** How progress is counted. A game counts minutes played and shows them as hours. */
+enum class ProgressUnit { MINUTES, PAGES, PERCENT, CHAPTERS, ISSUES, VOLUMES, EPISODES }
+
+/** What an item is, the statuses it can have in the words the apps show, and how its progress counts (SPEC.md, "Items"). */
+enum class Kind(val label: String, private val words: Map<Status, String>, val progressUnits: Set<ProgressUnit>) {
+    GAME(
+        "Game",
+        mapOf(Status.WANT to "Want to play", Status.ACTIVE to "Playing", Status.FINISHED to "Completed", Status.DROPPED to "Dropped"),
+        setOf(ProgressUnit.MINUTES),
+    ),
+    BOOK(
+        "Book",
+        mapOf(Status.WANT to "Want to read", Status.ACTIVE to "Reading", Status.FINISHED to "Read", Status.DROPPED to "Dropped"),
+        setOf(ProgressUnit.PAGES, ProgressUnit.PERCENT),
+    ),
+    MANGA(
+        "Manga",
+        mapOf(Status.WANT to "Want to read", Status.ACTIVE to "Reading", Status.FINISHED to "Read", Status.DROPPED to "Dropped"),
+        setOf(ProgressUnit.CHAPTERS, ProgressUnit.VOLUMES),
+    ),
+    COMIC(
+        "Comic",
+        mapOf(Status.WANT to "Want to read", Status.ACTIVE to "Reading", Status.FINISHED to "Read", Status.DROPPED to "Dropped"),
+        setOf(ProgressUnit.ISSUES, ProgressUnit.VOLUMES),
+    ),
+    FILM("Film", mapOf(Status.WANT to "Want to watch", Status.FINISHED to "Watched"), emptySet()),
+    SHOW(
+        "Show",
+        mapOf(Status.WANT to "Want to watch", Status.ACTIVE to "Watching", Status.FINISHED to "Watched", Status.DROPPED to "Dropped"),
+        setOf(ProgressUnit.EPISODES),
+    ),
+    ANIME(
+        "Anime",
+        mapOf(Status.WANT to "Want to watch", Status.ACTIVE to "Watching", Status.FINISHED to "Watched", Status.DROPPED to "Dropped"),
+        setOf(ProgressUnit.EPISODES),
+    );
+
+    /** The statuses this kind offers, in the order the apps list them. */
+    val statuses: List<Status> = Status.entries.filter { it in words }
+
+    fun label(status: Status): String = requireNotNull(words[status]) { "$label has no status $status" }
 
     init {
-        require(finished in statuses)
+        require(Status.WANT in words && Status.FINISHED in words)
     }
 }

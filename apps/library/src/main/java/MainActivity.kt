@@ -25,6 +25,6 @@ class MainActivity : ComponentActivity() {
 @Composable
 internal fun LibraryHome(title: String, modifier: Modifier = Modifier) {
     PageScaffold(title, onBack = null, modifier = modifier) {
-        EmptyState(Glyph.BOOKMARK, "Nothing here yet", "Games, books, films and shows you finish will appear here.")
+        EmptyState(Glyph.BOOKMARK, "Nothing here yet", "Everything you play, read and watch will appear here.")
     }
 }
