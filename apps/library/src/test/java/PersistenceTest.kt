@@ -9,15 +9,36 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+/** The real activity with its database file: what is added stays, and the open page survives being recreated. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w320dp-h850dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class PersistenceTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
-    @Test fun startsAndSurvivesRecreation() {
-        compose.onNodeWithText("Library").assertIsDisplayed()
+    private fun waitFor(text: String) {
+        runCatching { compose.waitUntil(10_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() } }.onFailure {
+            val screen = compose.onAllNodes(hasText("", substring = true)).fetchSemanticsNodes()
+                .joinToString("\n") { n -> n.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Text) { emptyList() }.joinToString(" / ") }
+            throw AssertionError("No \"$text\" on screen:\n$screen", it)
+        }
+    }
+
+    @Test fun anAddedItemSurvivesRecreation() {
+        waitFor("Nothing here yet")
+        compose.onAllNodesWithText("Add").onFirst().performClick()
+        compose.onNodeWithText("Book").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("Piranesi")
+        compose.onAllNodesWithText("Add").filterToOne(hasClickAction() and hasAnyAncestor(isDialog())).performClick()
+        waitFor("Status")
+        compose.onAllNodesWithText("Piranesi").onFirst().assertIsDisplayed()
+
         compose.activityRule.scenario.recreate()
-        compose.onNodeWithText("Nothing here yet").assertIsDisplayed()
+        waitFor("Status")
+        compose.onAllNodesWithText("Piranesi").onFirst().assertIsDisplayed()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onAllNodesWithText("Library").onLast().performClick()
+        waitFor("Search your library")
+        compose.onNodeWithText("Piranesi").assertIsDisplayed()
     }
 }

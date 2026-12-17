@@ -50,6 +50,28 @@ fun FamilyTimePickerDialog(initialHour: Int, initialMinute: Int, use24Hour: Bool
     }
 }
 
+/**
+ * A date: Material's calendar in the family dialog (28 dp, the family buttons). Dates travel as epoch days in UTC,
+ * so no time zone moves the chosen day.
+ */
+@Composable
+fun FamilyDatePickerDialog(initialEpochDay: Long, onDismiss: () -> Unit, onSave: (Long) -> Unit, title: String = "Select date") {
+    val state = rememberDatePickerState(initialSelectedDateMillis = initialEpochDay * DAY_MILLIS)
+    DatePickerDialog(onDismissRequest = onDismiss, shape = RoundedCornerShape(28.dp),
+        confirmButton = {
+            FamilyButton("OK", { state.selectedDateMillis?.let { onSave(Math.floorDiv(it, DAY_MILLIS)) } },
+                kind = ButtonKind.TEXT, enabled = state.selectedDateMillis != null)
+        },
+        dismissButton = { FamilyButton("Cancel", onDismiss, kind = ButtonKind.TEXT) }) {
+        PixelDialogDim()
+        DatePicker(state, title = {
+            Text(title, Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp), style = MaterialTheme.typography.labelMedium)
+        })
+    }
+}
+
+private const val DAY_MILLIS = 86_400_000L
+
 @Composable
 internal fun DeleteBackground(fromStart: Boolean = false) {
     val colors = MaterialTheme.colorScheme

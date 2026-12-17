@@ -190,7 +190,7 @@ Run `python scripts/screen_recipe.py motion` for the compiled example. Film the 
 
 ## Editing an item
 
-Open FamilyItemEditor for edits that end in Delete or Save. Use inline expand for read-only details. For an alarm, keep the selected days and draft time in the caller, use 48 dp editor rows, and open FamilyTimePickerDialog for the dial.
+Open FamilyItemEditor for edits that end in Delete or Save. Use inline expand for read-only details. For an alarm, keep the selected days and draft time in the caller, use 48 dp editor rows, and open FamilyTimePickerDialog for the dial. For a date (a finish, a start), open FamilyDatePickerDialog; it hands back an epoch day.
 
 Use FamilySwipeDelete on a keyed item and provide an undo message. Shot 14 measures a 55 px clear gap above the FAB (computed 18.33 dp at density 3). Pass the appropriate bottom inset to MessageHost when overlaying a FAB.
 

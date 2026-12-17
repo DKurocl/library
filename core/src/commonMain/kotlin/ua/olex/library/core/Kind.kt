@@ -7,35 +7,35 @@ enum class Status { WANT, ACTIVE, FINISHED, DROPPED }
 enum class ProgressUnit { MINUTES, PAGES, PERCENT, CHAPTERS, ISSUES, VOLUMES, EPISODES }
 
 /** What an item is, the statuses it can have in the words the apps show, and how its progress counts (SPEC.md, "Items"). */
-enum class Kind(val label: String, private val words: Map<Status, String>, val progressUnits: Set<ProgressUnit>) {
+enum class Kind(val label: String, val plural: String, private val words: Map<Status, String>, val progressUnits: Set<ProgressUnit>) {
     GAME(
-        "Game",
+        "Game", "Games",
         mapOf(Status.WANT to "Want to play", Status.ACTIVE to "Playing", Status.FINISHED to "Completed", Status.DROPPED to "Dropped"),
         setOf(ProgressUnit.MINUTES),
     ),
     BOOK(
-        "Book",
+        "Book", "Books",
         mapOf(Status.WANT to "Want to read", Status.ACTIVE to "Reading", Status.FINISHED to "Read", Status.DROPPED to "Dropped"),
         setOf(ProgressUnit.PAGES, ProgressUnit.PERCENT),
     ),
     MANGA(
-        "Manga",
+        "Manga", "Manga",
         mapOf(Status.WANT to "Want to read", Status.ACTIVE to "Reading", Status.FINISHED to "Read", Status.DROPPED to "Dropped"),
         setOf(ProgressUnit.CHAPTERS, ProgressUnit.VOLUMES),
     ),
     COMIC(
-        "Comic",
+        "Comic", "Comics",
         mapOf(Status.WANT to "Want to read", Status.ACTIVE to "Reading", Status.FINISHED to "Read", Status.DROPPED to "Dropped"),
         setOf(ProgressUnit.ISSUES, ProgressUnit.VOLUMES),
     ),
-    FILM("Film", mapOf(Status.WANT to "Want to watch", Status.FINISHED to "Watched"), emptySet()),
+    FILM("Film", "Films", mapOf(Status.WANT to "Want to watch", Status.FINISHED to "Watched"), emptySet()),
     SHOW(
-        "Show",
+        "Show", "Shows",
         mapOf(Status.WANT to "Want to watch", Status.ACTIVE to "Watching", Status.FINISHED to "Watched", Status.DROPPED to "Dropped"),
         setOf(ProgressUnit.EPISODES),
     ),
     ANIME(
-        "Anime",
+        "Anime", "Anime",
         mapOf(Status.WANT to "Want to watch", Status.ACTIVE to "Watching", Status.FINISHED to "Watched", Status.DROPPED to "Dropped"),
         setOf(ProgressUnit.EPISODES),
     );

@@ -22,3 +22,14 @@ Library: org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0 | The JSON expo
 - 2026-12-17, the owner: manga, comics and anime are kinds of their own (Manga and Comic read like books, Anime is
   watched like a show). Progress: chapters or volumes, issues or volumes, episodes. SPEC.md and PLAN.md M6 name
   AniList (no key) and Comic Vine (owner's key) as their search sources.
+- M2 (2026-12-17): the kit's FamilyChip is never let go by a second tap, so each filter row starts with a chip that
+  lets everything through ("All kinds", "Any status"). The Year row has none: one year is always shown.
+- Kit addition: `FamilyDatePickerDialog` (in `:family` and the skill's family kit, with a line in FAMILY-STYLE), for
+  the started day and each finish. It goes upstream to `DKurocl/pixel-apk` only with the owner's word.
+- A message that comes with leaving a page (the Undo after a delete) is posted once the tab page is back: the page's
+  own message host is leaving the composition and would take the message with it.
+- The first read of the record starts in a LaunchedEffect: launched while the screen was still being composed, it
+  never ran under Robolectric, and the app stayed on its loading rows.
+- Under Robolectric a text field in a dialog never goes idle on a screen wider than 320 dp (a bare Material
+  AlertDialog with an OutlinedTextField: 320 dp passes at any height; 360, 400 and 448 dp hang). The gallery renders
+  those two dialogs, and the flow and persistence tests run, 320 dp wide.

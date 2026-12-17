@@ -21,6 +21,25 @@ object Export {
     fun write(items: List<Item>): String =
         json.encodeToString(File.serializer(), File(FORMAT, VERSION, items.sortedBy { it.id }.map { it.toEntry() }))
 
+    /**
+     * The record as CSV for a spreadsheet: one row per item, finishes as dates joined by semicolons.
+     * Fields with commas, quotes or line breaks are quoted (RFC 4180); lines end with CRLF.
+     */
+    fun csv(items: List<Item>): String {
+        val header = listOf("id", "kind", "title", "year", "creator", "status", "rating", "progress", "started", "finishes", "notes")
+        val rows = items.sortedWith(compareBy({ it.kind }, { it.title.lowercase() }, { it.id })).map { item ->
+            listOf(
+                item.id, item.kind.label, item.title, item.year?.toString().orEmpty(), item.creator.orEmpty(), item.statusLabel,
+                item.rating?.toString().orEmpty(), item.progress?.describe().orEmpty(), item.started?.toString().orEmpty(),
+                item.finishes.joinToString(";") { it.day.toString() }, item.notes,
+            )
+        }
+        return (listOf(header) + rows).joinToString("") { row -> row.joinToString(",") { cell(it) } + "\r\n" }
+    }
+
+    private fun cell(text: String): String =
+        if (text.any { it == ',' || it == '"' || it == '\n' || it == '\r' }) "\"" + text.replace("\"", "\"\"") + "\"" else text
+
     /** Reads and checks a whole file; any bad item fails the read with its title or id in the message. */
     fun read(text: String): List<Item> {
         val file = runCatching { json.decodeFromString(File.serializer(), text) }
