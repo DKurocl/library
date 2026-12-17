@@ -15,3 +15,5 @@
    profiles, measurements or screenshots. Report what was not run.
 8. Ship complete features only: no placeholders, no TODOs, no partial screens. If something in SPEC.md cannot be
    built, stop and say why instead of shipping a stub.
+
+For Pixel APK tasks, read .agents/skills/pixel-apk/SKILL.md.
