@@ -22,3 +22,6 @@ SELECT wall, counter, device FROM field_change ORDER BY wall DESC, counter DESC,
 
 finishesOf:
 SELECT id FROM field_change WHERE entity = 'FINISH' AND field = 'item' AND value = ?;
+
+sincePage:
+SELECT * FROM field_change WHERE seq > ? ORDER BY seq LIMIT ?;

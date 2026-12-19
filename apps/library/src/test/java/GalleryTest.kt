@@ -14,45 +14,11 @@ import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import androidx.compose.runtime.CompositionLocalProvider
 import ua.olex.family.FamilyTheme
+import ua.olex.family.Load
+import ua.olex.library.core.Kind
 import java.io.File
-
-/** One screen of the gallery: where it opens, what must be on it, and an optional tap that opens a dialog. */
-internal class Screen(
-    val name: String, val tab: Tab, val route: ((RecordModel) -> String)? = null, val empty: Boolean = false,
-    val expect: String, val tap: String? = null,
-) {
-    override fun toString() = name
-}
-
-private val screens = listOf(
-    Screen("home-empty", Tab.HOME, empty = true, expect = "Nothing here yet"),
-    Screen("home", Tab.HOME, expect = "Recently finished"),
-    Screen("library", Tab.LIBRARY, expect = "The Left Hand of Darkness"),
-    Screen("library-empty", Tab.LIBRARY, empty = true, expect = "Nothing here yet"),
-    Screen("sort", Tab.LIBRARY, { "sort" }, expect = "Time played"),
-    Screen("item", Tab.LIBRARY, { "item/" + it.idOf("The Left Hand of Darkness") }, expect = "Finishes"),
-    Screen("item-game", Tab.LIBRARY, { "item/" + it.idOf("Outer Wilds") }, expect = "25 h played"),
-    Screen("status", Tab.LIBRARY, { "item/" + it.idOf("Piranesi") + "/status" }, expect = "Want to read"),
-    Screen("rating", Tab.LIBRARY, { "item/" + it.idOf("Piranesi") + "/rating" }, expect = "Not rated"),
-    Screen("finish-menu", Tab.LIBRARY, { "item/" + it.idOf("The Left Hand of Darkness") }, expect = "Change date", tap = "10 Mar 2026"),
-    Screen("date", Tab.LIBRARY, { "item/" + it.idOf("Piranesi") }, expect = "Cancel", tap = "Add a finish"),
-    Screen("add", Tab.HOME, { "add" }, expect = "What is it?"),
-    Screen("year", Tab.YEAR, expect = "Perfect Days"),
-    Screen("year-empty", Tab.YEAR, empty = true, expect = "Nothing finished in 2026"),
-    Screen("settings", Tab.SETTINGS, expect = "Export as JSON"),
-)
-
-/*
- * Dialogs with a text field. Under Robolectric a text field in a dialog window never goes idle on a screen wider than
- * 320 dp (seen 2026-12-17 with a bare Material AlertDialog and OutlinedTextField: 320 dp passes at any height, 360, 400
- * and 448 dp hang, so not the app's code). These render 320 dp wide at the phone's density; the gallery shows the
- * dialog's own window.
- */
-private val fieldDialogs = listOf(
-    Screen("progress", Tab.LIBRARY, { "item/" + it.idOf("Piranesi") }, expect = "Percent", tap = "Page 120"),
-    Screen("add-title", Tab.HOME, { "add" }, expect = "Add a manga", tap = "Manga"),
-)
 
 private val variants = listOf("light", "dark", "light-200", "dark-200")
 
@@ -61,10 +27,17 @@ internal fun cases(list: List<Screen>): List<Array<Any>> = list.flatMap { s -> v
 /** Renders [screen] in [variant] to build/reports/ui-previews. */
 internal fun ComposeContentTestRule.render(activity: ComponentActivity, screen: Screen, variant: String) {
     RuntimeEnvironment.setFontScale(if (variant.endsWith("200")) 2f else 1f)
-    val model = testModel(activity) { if (!screen.empty) sample() }
+    val covers = testCovers(activity)
+    val model = testModel(activity) { if (!screen.empty) sample(covers) }
     val route = screen.route?.invoke(model)
+    val adding = AddSearch().also { screen.search?.invoke(it) }
+    val finder = testFinder()
     setContent {
-        FamilyTheme(dark = variant.startsWith("dark")) { LibraryApp(model, messages(), TODAY, SETTINGS, startTab = screen.tab, startRoute = route) }
+        FamilyTheme(dark = variant.startsWith("dark")) {
+            CompositionLocalProvider(LocalCovers provides covers, LocalFinder provides finder) {
+                LibraryApp(model, messages(), TODAY, screen.settings, startTab = screen.tab, startRoute = route, startGrid = screen.grid, adding = adding)
+            }
+        }
     }
     screen.tap?.let { onAllNodesWithText(it).onFirst().performClick() }
     onAllNodesWithText(screen.expect, substring = true).onFirst().assertExists()
@@ -102,8 +75,33 @@ class DialogGalleryTest(private val screen: Any, private val variant: String) {
     companion object {
         @JvmStatic
         @Parameters(name = "{0}-{1}")
-        fun cases(): List<Array<Any>> = cases(fieldDialogs)
+        fun cases(): List<Array<Any>> = cases(narrow)
     }
 
     @Test fun render() = compose.render(compose.activity, screen as Screen, variant)
+}
+
+/** The phone's own scanner page (the camera is not opened under Robolectric: the frame and the words show). */
+@RunWith(ParameterizedRobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w448dp-h997dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ScanGalleryTest(private val variant: String) {
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    companion object {
+        @JvmStatic
+        @Parameters(name = "{0}")
+        fun cases(): List<Array<Any>> = variants.map { arrayOf<Any>(it) } + listOf(arrayOf<Any>("refused-light"))
+    }
+
+    @Test fun render() {
+        RuntimeEnvironment.setFontScale(if (variant.endsWith("200")) 2f else 1f)
+        compose.setContent {
+            FamilyTheme(dark = variant.startsWith("dark")) { ScanPage(camera = false, refused = variant.startsWith("refused"), back = {}, found = {}) }
+        }
+        compose.onAllNodesWithText(if (variant.startsWith("refused")) "Camera not allowed" else "fit its code", substring = true).onFirst().assertExists()
+        val image = compose.onRoot().captureToImage().asAndroidBitmap()
+        val name = if (variant.startsWith("refused")) "scan-refused-light" else "scan-$variant"
+        File("build/reports/ui-previews").apply { mkdirs() }.resolve("$name.png").outputStream().use { check(image.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+    }
 }

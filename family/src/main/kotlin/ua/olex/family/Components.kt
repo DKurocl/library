@@ -345,7 +345,7 @@ fun PageScaffold(
     subtitle: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    if (onBack != null && !LocalBackHost.current) androidx.activity.compose.BackHandler(onBack = onBack)
+    if (onBack != null && !LocalBackHost.current) FamilyBack(onBack = onBack)
     // How the page arrives, as Google's apps move (measured on Clock and Settings): a tab page is there at once, a page deeper in comes
     // from 48 dp toward the end and fades in with its travel nearly done in 100 ms, and the page you come back to fades in. Read once.
     val asked = LocalPageEnter.current

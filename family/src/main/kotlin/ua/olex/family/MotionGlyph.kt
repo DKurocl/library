@@ -18,9 +18,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.asAndroidPath
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
@@ -262,24 +265,23 @@ fun MotionGlyph.buildPath(fill: Float, t: Float, into: Path, pose: Pose = Pose()
 }
 
 /**
- * Draws [glyph] at gesture time [t] into a native canvas whose 0..960 square is the symbol: the
- * outlined form, with the filled form revealed inside a circle growing from the centre as [fill]
- * goes from 0 to 1.
+ * Draws [glyph] at gesture time [t] into a draw scope whose 0..960 square is the symbol: the outlined form, with the filled form
+ * revealed inside a circle growing from the centre as [fill] goes from 0 to 1. [wipe] is scratch space for that circle.
  */
-fun MotionGlyph.render(canvas: android.graphics.Canvas, fill: Float, t: Float, paint: android.graphics.Paint, empty: Path, solid: Path, pose: Pose) {
-    canvas.save()
-    canvas.translate(0f, 960f)
-    when {
-        fill <= 0.002f -> { buildPath(0f, t, empty, pose); canvas.drawPath(empty.asAndroidPath(), paint) }
-        fill >= 0.998f -> { buildPath(1f, t, solid, pose); canvas.drawPath(solid.asAndroidPath(), paint) }
-        else -> {
-            buildPath(0f, t, empty, pose); buildPath(1f, t, solid, pose)
-            val wipe = android.graphics.Path().apply { addCircle(480f, -480f, 700f * fill, android.graphics.Path.Direction.CW) }
-            canvas.save(); canvas.clipOutPath(wipe); canvas.drawPath(empty.asAndroidPath(), paint); canvas.restore()
-            canvas.save(); canvas.clipPath(wipe); canvas.drawPath(solid.asAndroidPath(), paint); canvas.restore()
+fun MotionGlyph.draw(scope: DrawScope, fill: Float, t: Float, color: Color, empty: Path, solid: Path, wipe: Path, pose: Pose) = with(scope) {
+    withTransform({ translate(0f, 960f) }) {
+        when {
+            fill <= 0.002f -> { buildPath(0f, t, empty, pose); drawPath(empty, color) }
+            fill >= 0.998f -> { buildPath(1f, t, solid, pose); drawPath(solid, color) }
+            else -> {
+                buildPath(0f, t, empty, pose); buildPath(1f, t, solid, pose)
+                wipe.reset()
+                wipe.addOval(Rect(Offset(480f, -480f), 700f * fill))
+                clipPath(wipe, ClipOp.Difference) { drawPath(empty, color) }
+                clipPath(wipe) { drawPath(solid, color) }
+            }
         }
     }
-    canvas.restore()
 }
 
 /**
@@ -309,16 +311,12 @@ fun MotionSymbol(
     val empty = remember { Path() }
     val solid = remember { Path() }
     val pose = remember { Pose() }
-    val paint = remember { android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG) }
+    val wipe = remember { Path() }
     Canvas(modifier.size(size)) {
         val unit = this.size.minDimension / 960f
         val press = 1f - 0.12f * push
-        paint.color = color.toArgb()
-        val native = drawContext.canvas.nativeCanvas
-        native.save()
-        native.scale(press, press, this.size.width / 2f, this.size.height / 2f)
-        native.scale(unit, unit)
-        glyph.render(native, fill, time.value, paint, empty, solid, pose)
-        native.restore()
+        withTransform({ scale(press, press); scale(unit, unit, Offset.Zero) }) {
+            glyph.draw(this, fill, time.value, color, empty, solid, wipe, pose)
+        }
     }
 }

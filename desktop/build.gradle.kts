@@ -6,10 +6,18 @@ plugins {
     alias(libs.plugins.compose)
     alias(libs.plugins.jetbrains.compose)
 }
+// The Library screens are the phone's own (apps/library/src/shared), built here on the kit's PC side.
+sourceSets {
+    main { kotlin.srcDir("../apps/library/src/shared/kotlin") }
+    test { kotlin.srcDir("../apps/library/src/sharedTest/kotlin") }
+}
 dependencies {
     implementation(project(":core"))
+    implementation(project(":family-desktop"))
     implementation(compose.desktop.currentOs)
-    implementation(libs.desktop.material3)
+    // The pairing QR code, and the PC's name on the home network so the phone finds it when its address changes.
+    implementation(libs.zxing)
+    implementation(libs.desktop.jmdns)
     testImplementation(kotlin("test"))
     testImplementation(compose.desktop.uiTestJUnit4)
 }
@@ -20,8 +28,9 @@ compose.desktop {
         mainClass = "ua.olex.pc.MainKt"
         nativeDistributions {
             targetFormats(TargetFormat.Msi)
-            // From :desktop:suggestRuntimeModules; without them the packaged app starts with no window.
-            modules("java.instrument", "jdk.unsupported")
+            // From :desktop:suggestRuntimeModules; without them the packaged app starts with no window. jdk.crypto.ec is
+            // loaded as a security provider, so jdeps does not see it: the PC's certificate and TLS use EC keys.
+            modules("java.instrument", "java.sql", "jdk.crypto.ec", "jdk.httpserver", "jdk.unsupported")
             packageName = "PC"
             packageVersion = "1.0.$code"
             description = "Library and launcher"

@@ -20,6 +20,8 @@ object Field {
     const val RATING = "rating"
     const val NOTES = "notes"
     const val PROGRESS = "progress"
+    /** How long the whole thing is, in a progress unit ("episodes:28"), so progress reads as a share of it. */
+    const val LENGTH = "length"
     const val STARTED = "started"
     /** "true" is a tombstone; "false" brings the item or finish back with every other field as it was. */
     const val DELETED = "deleted"
@@ -73,6 +75,8 @@ object Record {
             notes = values[Field.NOTES].orEmpty(),
             progress = values[Field.PROGRESS]?.let { runCatching { Progress.parse(it) }.getOrNull() }
                 ?.takeIf { it.unit in kind.progressUnits },
+            length = values[Field.LENGTH]?.let { runCatching { Progress.parse(it) }.getOrNull() }
+                ?.takeIf { it.unit in kind.progressUnits && it.unit != ProgressUnit.PERCENT && it.amount > 0 },
             started = values[Field.STARTED]?.let { runCatching { Day.parse(it) }.getOrNull() },
             externalIds = fields.mapNotNull { change ->
                 val source = Field.externalSource(change.field) ?: return@mapNotNull null

@@ -1,9 +1,11 @@
 package ua.olex.library
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,10 +21,13 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import ua.olex.family.ButtonKind
 import ua.olex.family.ChoicePage
 import ua.olex.family.ConnectedChoice
+import ua.olex.family.CoverHeader
+import ua.olex.family.FlatProgress
 import ua.olex.family.FamilyButton
 import ua.olex.family.FamilyDatePickerDialog
 import ua.olex.family.FamilyDialog
@@ -40,6 +45,9 @@ import ua.olex.library.core.Library
 import ua.olex.library.core.Progress
 import ua.olex.library.core.ProgressUnit
 import ua.olex.library.core.describe
+import ua.olex.library.core.fraction
+import ua.olex.library.core.lengthLabel
+import ua.olex.library.core.progressLine
 import ua.olex.library.core.display
 import ua.olex.library.core.label
 import ua.olex.library.core.statusLabel
@@ -60,8 +68,6 @@ private val Kind.creatorLabel: String get() = when (this) {
     Kind.SHOW -> "Creator"
 }
 
-private fun withArticle(word: String) = (if (word.first().lowercaseChar() in "aeiou") "an " else "a ") + word.lowercase()
-
 @Composable
 internal fun ItemPage(item: Item, today: Day, model: RecordModel, messages: Messages, back: () -> Unit, open: (String) -> Unit,
     leave: (text: String, action: String, onAction: () -> Unit) -> Unit) {
@@ -69,7 +75,7 @@ internal fun ItemPage(item: Item, today: Day, model: RecordModel, messages: Mess
     var finishMenu by rememberSaveable(item.id) { mutableStateOf<String?>(null) }
     var menu by remember { mutableStateOf(false) }
     val finished = item.kind.label(ItemStatus.FINISHED)
-    PageScaffold(item.title, back, overflow = { menu = true }, actions = {
+    PageScaffold(item.kind.label, back, overflow = { menu = true }, actions = {
         Box {
             FamilyMenu(menu, { menu = false }, listOf("Delete")) {
                 menu = false
@@ -80,6 +86,17 @@ internal fun ItemPage(item: Item, today: Day, model: RecordModel, messages: Mess
             }
         }
     }) {
+        val art = cover(item.cover)
+        val line = item.progressLine()
+        CoverHeader(art.image, item.title, null, listOfNotNull(item.creator, item.year?.toString(), item.length?.lengthLabel()),
+            pending = art.pending, below = if (line == null) null else {
+                {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        item.fraction?.let { FlatProgress(it) }
+                        Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            })
         FamilyGroup(null, listOfNotNull<@Composable (RowPlace) -> Unit>(
             { place -> FamilyRow(place, "Status", item.statusLabel) { open("item/${item.id}/status") } },
             { place -> FamilyRow(place, "Rating", item.rating?.let { stars(it) } ?: "Not rated") { open("item/${item.id}/rating") } },
@@ -101,10 +118,12 @@ internal fun ItemPage(item: Item, today: Day, model: RecordModel, messages: Mess
         } + { place ->
             FamilyRow(place, "Add a finish", if (item.finishes.isEmpty()) "Mark it ${finished.lowercase()}" else "Count it again") { dialog = "finish" }
         })
-        FamilyGroup("Details", listOf(
+        FamilyGroup("Details", listOfNotNull<@Composable (RowPlace) -> Unit>(
             { place -> FamilyRow(place, "Title", item.title) { dialog = "title" } },
             { place -> FamilyRow(place, item.kind.creatorLabel, item.creator ?: "Not set") { dialog = "creator" } },
             { place -> FamilyRow(place, "Year", item.year?.toString() ?: "Not set") { dialog = "year" } },
+            if (lengthUnits(item.kind).isEmpty()) null
+            else { place -> FamilyRow(place, "Length", item.length?.lengthLabel() ?: "Not set") { dialog = "length" } },
             { place -> FamilyRow(place, "Notes", item.notes.lineSequence().firstOrNull()?.takeIf { it.isNotBlank() } ?: "None") { dialog = "notes" } },
         ))
     }
@@ -120,6 +139,7 @@ internal fun ItemPage(item: Item, today: Day, model: RecordModel, messages: Mess
         }
         shown == "notes" -> TextDialog("Notes", "Notes", item.notes, close, multiline = true) { model.act(messages) { edit(item.id, Edit.Notes(it)) } }
         shown == "progress" -> ProgressDialog(item, close) { model.act(messages) { edit(item.id, Edit.SetProgress(it)) } }
+        shown == "length" -> LengthDialog(item, close) { model.act(messages) { edit(item.id, Edit.Length(it)) } }
         shown == "started" -> FamilyDatePickerDialog((item.started ?: today).epochDay(), close, { epochDay ->
             close()
             model.act(messages) { edit(item.id, Edit.Started(dayOf(epochDay))) }
@@ -156,27 +176,6 @@ internal fun StatusPage(item: Item, today: Day, model: RecordModel, messages: Me
 internal fun RatingPage(item: Item, model: RecordModel, messages: Messages, back: () -> Unit) {
     ChoicePage("Rating", listOf("Not rated") + (1..5).map(::stars), item.rating ?: 0, back) { i ->
         model.act(messages) { edit(item.id, Edit.Rating(i.takeIf { it > 0 })) }
-    }
-}
-
-/** Add by hand: pick the kind, give the title, and the new item's page opens to fill in the rest. */
-@Composable
-internal fun AddPage(model: RecordModel, messages: Messages, back: () -> Unit, added: (String) -> Unit) {
-    var adding by rememberSaveable { mutableStateOf<Kind?>(null) }
-    PageScaffold("Add", back) {
-        FamilyGroup("What is it?", Kind.entries.map<_, @Composable (RowPlace) -> Unit> { kind ->
-            { place -> FamilyRow(place, kind.label, null) { adding = kind } }
-        })
-    }
-    adding?.let { kind ->
-        TextDialog("Add ${withArticle(kind.label)}", "Title", "", { adding = null }, required = true, confirm = "Add") { title ->
-            model.run({ add(kind, title) }) { result ->
-                result.onSuccess { id ->
-                    added(id)
-                    messages.show("Added")
-                }.onFailure { messages.show(it.message ?: "Could not add that") }
-            }
-        }
     }
 }
 
@@ -238,6 +237,37 @@ private fun ProgressDialog(item: Item, onDismiss: () -> Unit, onSave: (Progress?
                 onDismiss()
                 onSave(value)
             }, enabled = ok && value != item.progress)
+        },
+        dismissButton = { FamilyButton("Cancel", onDismiss, kind = ButtonKind.TEXT) })
+    LaunchedEffect(Unit) { requester.requestFocus() }
+}
+
+/** The units a kind's whole length is counted in: never minutes played or percent. */
+private fun lengthUnits(kind: Kind) = kind.progressUnits.filter { it != ProgressUnit.MINUTES && it != ProgressUnit.PERCENT }
+
+/** How long the whole thing is, in one of the kind's countable units. Empty clears it. */
+@Composable
+private fun LengthDialog(item: Item, onDismiss: () -> Unit, onSave: (Progress?) -> Unit) {
+    val units = lengthUnits(item.kind)
+    var unit by rememberSaveable { mutableIntStateOf(item.length?.let { units.indexOf(it.unit) }?.coerceAtLeast(0) ?: 0) }
+    var draft by rememberSaveable { mutableStateOf(item.length?.amount?.toString().orEmpty()) }
+    val requester = remember { FocusRequester() }
+    val chosen = units[unit]
+    val value = draft.trim().toIntOrNull()?.takeIf { it in 1..1_000_000 }?.let { Progress(chosen, it) }
+    val ok = draft.isBlank() || value != null
+    FamilyDialog(title = "Length", onDismiss = onDismiss,
+        content = {
+            Column {
+                if (units.size > 1) ConnectedChoice(units.map { it.label }, unit, { unit = it })
+                OutlinedTextField(draft, { draft = it.filter(Char::isDigit).take(7) }, Modifier.fillMaxWidth().focusRequester(requester),
+                    label = { Text(chosen.label) }, singleLine = true, isError = !ok, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+            }
+        },
+        confirmButton = {
+            FamilyButton("Save", {
+                onDismiss()
+                onSave(value)
+            }, enabled = ok && value != item.length)
         },
         dismissButton = { FamilyButton("Cancel", onDismiss, kind = ButtonKind.TEXT) })
     LaunchedEffect(Unit) { requester.requestFocus() }

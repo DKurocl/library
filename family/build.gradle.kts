@@ -8,6 +8,8 @@ android {
     defaultConfig { minSdk = providers.gradleProperty("minSdk").orNull?.toInt() ?: 35 }
     buildFeatures { compose = true }
     testOptions { unitTests.isIncludeAndroidResources = true }
+    // The kit's shared code is src/main; what only the phone does is src/android. The PC builds src/main with desktop/src.
+    sourceSets { getByName("main") { kotlin.directories.add("src/android/kotlin") } }
     lint { warningsAsErrors = true; disable += listOf("UseKtx") }
 }
 dependencies {

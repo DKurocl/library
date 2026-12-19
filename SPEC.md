@@ -49,11 +49,43 @@ Epic, GOG, ISBN, TMDB, AniList, Comic Vine, a TV or Books entry) are kept to avo
 
 ### Imports
 
-- **TV and Books on the phone** (owner apps, same signing key): their watched and finished items
-  arrive through a content provider guarded by a signature permission, so no other app can read it.
+- **TV and Books on the phone** (owner apps, same signing key): see "Books and TV" below.
 - **Steam on the PC**: installed and owned games with Steam's own time played, read from the local
   Steam files; owned but not installed games need the owner's Steam Web API key (optional).
 - **Export and import** of the whole record as JSON, so nothing is locked in.
+
+### Books and TV (decided 2026-12-18)
+
+Library is the front and the record of everything; Books (the EPUB reader) and TV (the video player) are engines,
+the way a game is to a launcher. They stay separate apps: their readers, players and network sources would break
+Library's size and speed budgets, a crash in a player must never touch the record, and the PC can hold the record but
+not the engines. Each app works alone; with both installed they behave as one.
+
+- **One owner per field.** Books and TV own the file, the exact place (Readium locator, playback position), bookmarks
+  and subtitles; these never leave the phone. Library owns status, rating, finishes, notes, metadata, covers and
+  catalogue ids; these sync with the PC. Coarse progress (page or percent, episodes watched) is sent by the engine
+  and kept by Library.
+- **Engine to Library: an event log.** Each engine keeps an append-only log (opened, progress, reached the end or
+  the last episode, file removed), exposed by a content provider guarded by a signature permission. Library reads
+  it from the last sequence number it saw, on start and when the engine notifies a change, and again before each
+  PC sync. Nothing is lost while Library is not installed; reading twice changes nothing. Progress is logged on
+  pause or close, not continuously.
+- **Library to engine: Continue.** On Home's Now shelf and on the item page, Continue opens the book at its place
+  or the show at its next episode, by an explicit intent with the engine's id. Without the engine, there is no
+  Continue. The PC shows the record only.
+- **Matching.** An engine's id is an external id: `books:<sha256 of the file>` (Books already names a book so),
+  `tv:<source and path, or Jellyfin id>`. The first time, Library reads the EPUB's ISBN, title and author, or
+  parses the video's file name, searches the catalogues and asks once ("Is this Piranesi, Susanna Clarke, 2020?").
+  After that it is automatic. Only Library matches; it holds the catalogues and keys.
+- **Statuses, as on the PC.** Opening for the first time sets Reading or Watching (setting, on by default). The end
+  of the text, or the last episode, sets Read or Watched with today's finish and a message with Undo. An episode
+  counts as watched at about 90 %. A later finish counts as another one only if the last was more than a day
+  before. Removing a file in an engine keeps the record and hides Continue. Dropped is never set automatically.
+- **Covers.** Books sends the EPUB's cover bytes; Library keeps them by hash like any other cover.
+- **The contract** (provider authorities, columns, schema version, intent actions) is a small shared part kept in
+  the pixel-apk skill like the family kit, with contract tests in each app. Library reads both older and newer
+  schema versions.
+- Torrent needs nothing of its own: its files land in TV's folders. Music is not part of this spec.
 
 ## 2. Sync without a cloud
 
@@ -64,7 +96,7 @@ Epic, GOG, ISBN, TMDB, AniList, Comic Vine, a TV or Books entry) are kept to avo
 - The record is a log of changes: item, field, value, hybrid logical clock, device. Merging keeps the
   newest value per field; a deletion is a tombstone; covers travel by content hash.
 - When: on start and resume, a few seconds after a change, and every 15 minutes while the PC app runs.
-  The phone syncs only on Wi-Fi through WorkManager. Both work fully offline; nothing is lost when
+  The phone syncs only on Wi-Fi through JobScheduler (the skill's choice for background work). Both work fully offline; nothing is lost when
   they meet again. Settings show the last sync time and each device.
 - Away from home there is no sync. (A relay through the owner's own server is a later option, not
   part of this spec.)
@@ -97,6 +129,41 @@ Each tool is finished or not shipped. The first set:
 4. **Session timer**: today's play time in the tray tooltip and an optional reminder after a set time.
 
 More tools are added only after the owner chooses them.
+
+### Game manager features (asked 2026-12-18)
+
+The owner asked for what the F95zone Library app does (f95zone.to/library-app), so the PC manages games from folders
+and archives as well as from stores. Each line says where it lands. Games and their fields sync to the phone like
+every other item; only files and launching stay on the PC.
+
+| Feature | What the PC does | Milestone |
+|---|---|---|
+| Games folders | Watches folders the owner chooses (with sub-folders, and folders to skip); each game in them is found on its own and asked about when unsure. New games appear on return to the app. | M5 |
+| Add from an archive | A zip, 7z or rar dropped on the window, or picked, is unpacked to the chosen games folder and becomes a game. | M5 |
+| Folders that move | A game whose folder moved or is missing is flagged with Fix; a folder renamed outside the app keeps its game; a game on a drive that is not plugged in waits for it; games not on this PC are listed apart (Not on this PC). | M5 |
+| Launch options | Several start files per game, arguments, commands run before and after, environment variables, Locale Emulator, a custom command (a Java game, an HTML game in the browser). | M5 |
+| Screenshots | F12 while a game runs saves a picture to the game's page. | M7 |
+| Game fields | Version, engine, developer, tags (the source's and the owner's own), notes in Markdown, a display name of the owner's own. | M5 (fields), M6 (from the source) |
+| Linked page | A game can be linked to its page at a source (an F95zone thread, an itch.io page, a Steam page): cover, developer, engine, tags and version come from it; the link can be changed when the match is wrong. | M6 |
+| Update watch | For a linked game, the source is asked for the newest version every 20 minutes (adjustable, never more often); new versions are listed with the changelogs missed since last played, and a warning when old saves may not carry over. The same version written differently is not new; a quiet re-upload (same version, new files) is. Skip this version, or remind later. | M6 |
+| Updates from Downloads | A newer archive of a game in Downloads (or a chosen folder) is offered; one click backs up the saves and puts it in place; old versions can be tidied to the Recycle Bin. The PC never downloads games itself. | M6 |
+| Shelves | Shelves the owner fills, and smart shelves filled by rules (kind, status, tag, engine, rating, time played, developer, source status, with groups of rules); drag items onto shelves; select many with Undo. On both apps, for every kind. | M5 |
+| Filters and groups | Update available, Playing, Waiting for update, Completed, Not on a shelf; group by year, engine, status, developer, shelf. | M5 |
+| What should I play | Picks one game from Want to play (or never started), with Another and Play. | M5 |
+| Mods | A mod from an archive or folder is added to a game and switched on or off without changing the game's own files (they are put back as they were). | M7 |
+| Save backups | As in tool 2, plus a backup before each new version, a note per backup, the number kept chosen by the owner, and all of a game's backups exported as one zip. | M7 |
+| Scan before first play | A new game or version is scanned with Microsoft Defender before it can start (setting, on by default). | M7 |
+| Add to Steam | Games can be added to Steam as shortcuts with their covers, to start them from Steam or Big Picture. | M7 |
+| Imports | Playnite, F95Checker and the F95zone Library app's export, with time played where they keep it; and the whole library moved to a new PC. | M6 |
+| Privacy | A PIN or Windows Hello to open the app; blur covers (setting); Alt+Q hides the window at once; the window is left out of screen sharing and screenshots (setting); a log of every request the PC sent in the last 7 days. | M8 |
+| Controller | A controller mode with large tiles; the whole app works with a controller. | M8 |
+
+Not taken, and why: Discover lists, "members also play", forum alerts, messages and reviews (the forum's social
+side; section 8); cheat and save editing tools (engine by engine, and they change files the owner did not make);
+Wine, Proton, Linux and macOS (the PC is Windows 11); a built-in web game player (the browser opens them); themes
+beyond light, dark and the Windows accent, and other languages (FAMILY-STYLE and English UI). Any of these comes back
+only at the owner's word. How each source is read (a public page, a feed, or a key from the owner's own sign-in in
+the browser) is decided in M6 against recorded responses, before any client is written.
 
 ## 5. Look
 

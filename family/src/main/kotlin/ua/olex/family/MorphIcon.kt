@@ -15,9 +15,8 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.asAndroidPath
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
@@ -65,18 +64,10 @@ class MorphIcon(val name: String, val contours: List<GlyphContour>, val on: Part
         ((minX + maxX) / 2f) to ((minY + maxY) / 2f)
     }
 
-    private val globe = if (name == "language") ClockGlobe() else null
-
     /** Build the displayed glyph, including projected meridians during the globe gesture. */
     fun build(fill: Float, matrices: FloatArray, into: Path, gesturePhase: Float = 1f) {
-        if (name == "bedtime") {
-            ClockBedtime.build(into.asAndroidPath(), fill, gesturePhase)
-            return
-        }
-        if (globe != null) {
-            globe.build(into.asAndroidPath(), gesturePhase, fill)
-            return
-        }
+        // Clock's bedtime and language icons have gestures of their own, drawn by the platform (see clockGlyph).
+        if (clockGlyph(name, into, fill, gesturePhase)) return
         into.reset()
         contours.forEachIndexed { index, c ->
             val o = index * 6
@@ -262,7 +253,6 @@ fun MorphSymbol(icon: MorphIcon, active: Boolean, modifier: Modifier = Modifier,
     LocalMotionProbe.current?.observe("symbol:" + icon.name) { mapOf("fill" to fill.value, "phase" to time.value) }
     val path = remember { Path() }
     val now = remember { FloatArray(n * 6) }
-    val paint = remember { android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG) }
     Canvas(modifier.size(size)) {
         val t = time.value
         icon.evaluate(if (phaseOn.value) icon.on else icon.off, t, now)
@@ -271,11 +261,8 @@ fun MorphSymbol(icon: MorphIcon, active: Boolean, modifier: Modifier = Modifier,
             for (i in now.indices) now[i] = from[i] + (now[i] - from[i]) * w
         }
         icon.build(fill.value.coerceIn(0f, 1f), now, path, if (phaseOn.value) t else 1f)
-        paint.color = color.toArgb()
-        val native = drawContext.canvas.nativeCanvas
-        native.save(); native.scale(this.size.minDimension / 960f, this.size.minDimension / 960f); native.translate(0f, 960f)
-        native.drawPath(path.asAndroidPath(), paint)
-        native.restore()
+        val unit = this.size.minDimension / 960f
+        withTransform({ scale(unit, unit, Offset.Zero); translate(0f, 960f) }) { drawPath(path, color) }
     }
 }
 

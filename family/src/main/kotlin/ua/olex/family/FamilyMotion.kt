@@ -5,6 +5,12 @@ import androidx.compose.animation.core.spring
 import androidx.compose.ui.unit.dp
 
 /** Clock section 8 and Settings section 6 of references/google-motion.md. Times are milliseconds. */
+/**
+ * An easing curve the platform draws: Android's own PathInterpolator on the phone (so the kit's curves match the system's to the
+ * last bit), Compose's path easing on the PC. Built with cubicCurve and pathCurve, one of each per platform.
+ */
+internal fun interface FamilyCurve { fun getInterpolation(input: Float): Float }
+
 internal object FamilyMotion {
     // motion: MM-16 fit motion-sources.md#46
     const val menuOpen = 204
@@ -64,13 +70,13 @@ internal object FamilyMotion {
     // motion: MM-05 platform motion-sources.md#9
     const val activityCloseFadeDelay = 35
     // motion: MM-06 platform motion-sources.md#14
-    val backGestureCurve by lazy { android.view.animation.PathInterpolator(.1f, .1f, 0f, 1f) }
+    val backGestureCurve by lazy { cubicCurve(.1f, .1f, 0f, 1f) }
     // motion: MM-04 platform motion-sources.md#7
-    val positionCurve by lazy { android.view.animation.PathInterpolator(android.graphics.Path().apply {
+    val positionCurve by lazy { pathCurve {
         moveTo(0f, 0f)
         cubicTo(.05f, 0f, .133333f, .06f, .166666f, .4f)
         cubicTo(.208333f, .82f, .25f, 1f, 1f, 1f)
-    }) }
+    } }
     // motion: MM-04 platform motion-sources.md#7
     val activityEasing = androidx.compose.animation.core.Easing { fraction -> positionCurve.getInterpolation(fraction) }
     // Add only the fitted displacement residual to the Android open curve. The
@@ -111,7 +117,7 @@ internal object FamilyMotion {
         // motion: MM-04 platform https://android.googlesource.com/platform/frameworks/support/+/bacd394bc5be186756fbef533089f6bed368a526/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/MotionTokens.kt
         val compose = CubicBezierEasing(x1, y1, x2, y2)
         // motion: MM-04 platform https://android.googlesource.com/platform/frameworks/support/+/bacd394bc5be186756fbef533089f6bed368a526/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/MotionTokens.kt
-        val platform by lazy { android.view.animation.PathInterpolator(x1, y1, x2, y2) }
+        val platform by lazy { cubicCurve(x1, y1, x2, y2) }
     }
     // motion: MM-04 platform https://android.googlesource.com/platform/frameworks/support/+/bacd394bc5be186756fbef533089f6bed368a526/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/MotionTokens.kt
     private val enter = Curve(0.05f, 0.7f, 0.1f, 1f)
@@ -261,11 +267,11 @@ internal object FamilyMotion {
     // motion: MM-03 fit motion-sources.md#43
     const val stopwatchDuration = 542
     // motion: MM-03 fit motion-sources.md#43
-    val stopwatchSweep by lazy { android.view.animation.PathInterpolator(android.graphics.Path().apply {
+    val stopwatchSweep by lazy { pathCurve {
         moveTo(0f, 0f)
         cubicTo(.082f, .097f, .201f, .012f, .298f, .404f)
         cubicTo(.436f, .873f, .680f, .953f, 1f, 1f)
-    }) }
+    } }
     // motion: MM-03 fit motion-sources.md#43
     fun clockProgress(t: Float): Float {
         // motion: MM-03 fit motion-sources.md#43

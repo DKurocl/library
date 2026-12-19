@@ -7,7 +7,7 @@ enum class Sort(val label: String) { RECENT("Recent"), TITLE("Title"), RATING("R
 data class Finished(val item: Item, val finish: Finish)
 
 /** What Home shows: what is under way, what was finished last, and this year's count per kind. */
-data class Home(val now: List<Item>, val recentlyFinished: List<Finished>, val thisYear: List<Pair<Kind, Int>>)
+data class Home(val now: List<Item>, val recentlyFinished: List<Finished>, val thisYear: List<Pair<Kind, Int>>, val upNext: List<Item> = emptyList())
 
 /** What the Year page shows for one year. */
 data class YearView(val year: Int, val counts: List<Pair<Kind, Int>>, val finished: List<Pair<Kind, List<Finished>>>) {
@@ -21,7 +21,10 @@ object Views {
         recentlyFinished = finishes(items).sortedWith(compareByDescending<Finished> { it.finish.day }.thenByDescending { it.item.changed })
             .take(recent),
         thisYear = year(items, today.year).counts,
+        upNext = items.filter { it.status == Status.WANT }.sortedByDescending { it.changed }.take(UP_NEXT),
     )
+
+    private const val UP_NEXT = 12
 
     /**
      * The items matching every word of [query] (in the title, the creator or the year, ignoring case),
@@ -71,6 +74,34 @@ fun Progress.describe(): String = when (unit) {
     ProgressUnit.ISSUES -> "Issue $amount"
     ProgressUnit.VOLUMES -> "Volume $amount"
     ProgressUnit.EPISODES -> "Episode $amount"
+}
+
+/** How far through the item is, 0 to 1: progress as a share of its length, or of 100 %; null when either is unknown. */
+val Item.fraction: Float? get() {
+    val p = progress ?: return null
+    if (p.unit == ProgressUnit.PERCENT) return (p.amount / 100f).coerceIn(0f, 1f)
+    val whole = length?.takeIf { it.unit == p.unit } ?: return null
+    return (p.amount.toFloat() / whole.amount).coerceIn(0f, 1f)
+}
+
+/** Progress with the length when known: "Episode 12 of 28", "Page 120 of 245", "25 h played". */
+fun Item.progressLine(): String? = progress?.let { p ->
+    val whole = length?.takeIf { it.unit == p.unit && p.unit != ProgressUnit.PERCENT }
+    if (whole != null) "${p.describe()} of ${whole.amount}" else p.describe()
+}
+
+/** A length as the apps say it: "245 pages", "28 episodes", "1 volume". */
+fun Progress.lengthLabel(): String {
+    val word = when (unit) {
+        ProgressUnit.MINUTES -> "minute"
+        ProgressUnit.PAGES -> "page"
+        ProgressUnit.PERCENT -> "percent"
+        ProgressUnit.CHAPTERS -> "chapter"
+        ProgressUnit.ISSUES -> "issue"
+        ProgressUnit.VOLUMES -> "volume"
+        ProgressUnit.EPISODES -> "episode"
+    }
+    return "$amount $word" + if (amount == 1 || unit == ProgressUnit.PERCENT) "" else "s"
 }
 
 /** The name of a progress unit on its own: "Hours played", "Pages", "Percent". */

@@ -31,7 +31,7 @@ abstract class RecordScenarios {
         val id = add(
             Kind.BOOK, "  The Left Hand of Darkness ",
             Edit.Year(1969), Edit.Creator("Ursula K. Le Guin"), Edit.SetStatus(Status.ACTIVE),
-            Edit.SetProgress(Progress(ProgressUnit.PAGES, 120)), Edit.Started(Day(2026, 11, 2)),
+            Edit.SetProgress(Progress(ProgressUnit.PAGES, 120)), Edit.Length(Progress(ProgressUnit.PAGES, 304)), Edit.Started(Day(2026, 11, 2)),
             Edit.ExternalId("isbn", "9780441478125"), Edit.Notes("Winter."),
         )
         add(Kind.GAME, "Outer Wilds", Edit.SetProgress(Progress(ProgressUnit.MINUTES, 1500)), Edit.Rating(5), Edit.ExternalId("steam", "753640"))
@@ -48,6 +48,7 @@ abstract class RecordScenarios {
         assertEquals("Ursula K. Le Guin", book.creator)
         assertEquals(Status.ACTIVE, book.status)
         assertEquals(Progress(ProgressUnit.PAGES, 120), book.progress)
+        assertEquals(Progress(ProgressUnit.PAGES, 304), book.length)
         assertEquals(Day(2026, 11, 2), book.started)
         assertEquals(mapOf("isbn" to "9780441478125"), book.externalIds)
         assertEquals("Winter.", book.notes)
@@ -58,10 +59,13 @@ abstract class RecordScenarios {
     @Test fun editsThatDoNotFitTheKindAreRefusedAndStoreNothing() {
         val a = deviceA()
         val film = a.add(Kind.FILM, "Stalker")
+        val show = a.add(Kind.SHOW, "Dark")
         val before = a.changesSince(0).upTo
         assertFailsWith<IllegalArgumentException> { a.edit(film, Edit.SetStatus(Status.ACTIVE)) }
         assertFailsWith<IllegalArgumentException> { a.edit(film, Edit.Rating(6)) }
         assertFailsWith<IllegalArgumentException> { a.edit(film, Edit.SetProgress(Progress(ProgressUnit.EPISODES, 1))) }
+        assertFailsWith<IllegalArgumentException> { a.edit(film, Edit.Length(Progress(ProgressUnit.EPISODES, 1))) }
+        assertFailsWith<IllegalArgumentException> { a.edit(show, Edit.Length(Progress(ProgressUnit.PERCENT, 100))) }
         assertFailsWith<IllegalArgumentException> { a.edit(film, Edit.Title("   ")) }
         assertFailsWith<IllegalArgumentException> { a.edit(film, Edit.Year(79)) }
         assertFailsWith<IllegalArgumentException> { a.edit(film, Edit.ExternalId("TMDB", "1398")) }
@@ -69,7 +73,7 @@ abstract class RecordScenarios {
         assertFailsWith<IllegalArgumentException> { a.edit("missing", Edit.Rating(3)) }
         assertFailsWith<IllegalArgumentException> { a.add(Kind.FILM, "Solaris", Edit.SetStatus(Status.DROPPED)) }
         assertEquals(before, a.changesSince(0).upTo)
-        assertEquals(listOf("Stalker"), a.items().map { it.title })
+        assertEquals(setOf("Stalker", "Dark"), a.items().map { it.title }.toSet())
     }
 
     @Test fun finishingTwiceCountsTwice() {

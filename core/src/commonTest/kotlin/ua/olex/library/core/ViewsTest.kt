@@ -22,6 +22,7 @@ class ViewsTest {
     @Test fun homeShowsWhatIsUnderWayAndTheNewestFinishes() {
         val home = Views.home(items, today)
         assertEquals(listOf("Piranesi", "Frieren"), home.now.map { it.title })
+        assertEquals(listOf("Vinland Saga"), home.upNext.map { it.title })
         assertEquals(listOf("f3", "f2", "f1"), home.recentlyFinished.map { it.finish.id })
         assertEquals(1, home.thisYear.toMap()[Kind.GAME])
         assertEquals(1, home.thisYear.toMap()[Kind.FILM])
@@ -73,5 +74,19 @@ class ViewsTest {
         assertEquals("id,kind,title,year,creator,status,rating,progress,started,finishes,notes", lines[0])
         assertEquals("9,Book,\"Dune, Part \"\"One\"\"\",,Frank Herbert,Want to read,,,,2020-01-02;2024-05-06,", lines[1])
         assertEquals("", lines[2])
+    }
+
+    @Test fun progressReadsAsAShareOfTheLength() {
+        val show = item("s", Kind.SHOW, "Severance").copy(progress = Progress(ProgressUnit.EPISODES, 12), length = Progress(ProgressUnit.EPISODES, 48))
+        assertEquals(.25f, show.fraction)
+        assertEquals("Episode 12 of 48", show.progressLine())
+        val book = item("b", Kind.BOOK, "Piranesi").copy(progress = Progress(ProgressUnit.PERCENT, 40), length = Progress(ProgressUnit.PAGES, 300))
+        assertEquals(.4f, book.fraction)
+        assertEquals("40 %", book.progressLine())
+        val other = item("b", Kind.BOOK, "Piranesi").copy(progress = Progress(ProgressUnit.PAGES, 30), length = Progress(ProgressUnit.CHAPTERS, 10))
+        assertEquals(null, other.fraction)
+        assertEquals("Page 30", other.progressLine())
+        assertEquals("1 volume", Progress(ProgressUnit.VOLUMES, 1).lengthLabel())
+        assertEquals("245 pages", Progress(ProgressUnit.PAGES, 245).lengthLabel())
     }
 }

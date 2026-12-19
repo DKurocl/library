@@ -50,7 +50,7 @@ a device, never on paper. Ship complete features only.
 ## M4. Sync
 
 - Pairing by QR, mDNS discovery, HTTPS with pinned certificates, device keys, change exchange,
-  covers by hash, WorkManager on Wi-Fi, PC timer, unpair.
+  covers by hash, JobScheduler on Wi-Fi, PC timer, unpair.
 - Done when: a contract test runs a JVM server and client through pairing, edits on both sides,
   offline edits, unpair and re-pair; an emulator test syncs the Android app with the JVM server in CI.
 
@@ -59,26 +59,42 @@ a device, never on paper. Ship complete features only.
 - Scanners for Steam, Epic, GOG first (tests on fixture files and registry dumps), then EA, Ubisoft,
   Battle.net, Xbox; manual add; launch through store links or exe; play time from processes;
   sessions; first start sets Playing.
-- Done when: scanner tests pass on fixtures, a fake game exe on the Windows runner is started,
+- Game manager (SPEC.md, "Game manager features"): games folders and archives, folders that move, launch options,
+  the game fields, shelves and smart shelves (both apps), the new filters and groups, What should I play.
+- Done when: scanner tests pass on fixtures, folder and archive tests pass on fixture folders (moved, renamed,
+  missing drive), smart shelf rules have tests, a fake game exe on the Windows runner is started,
   timed and recorded, and the PC gallery shows the grid, list and game page.
 
 ## M6. Metadata and imports
 
+- Moved forward on 2026-12-18 at the owner's word (the app looked bare without covers): the keyless clients (Steam
+  store, Open Library, AniList) and Add by search with covers ship before M3. M6 keeps the keyed sources, artwork
+  choice, ISBN scan, imports and the providers.
 - Steam store and artwork, Open Library, TMDB (owner key), AniList, Comic Vine (owner key), SteamGridDB and IGDB (optional keys),
-  encrypted key storage; ISBN scan; TV and Books providers (a change in those apps, released with
-  them); Steam owned games and time played.
+  encrypted key storage; ISBN scan; Steam owned games and time played.
+- Linked pages and the update watch (SPEC.md, "Game manager features"): F95zone, itch.io and Steam pages; versions,
+  changelogs, quiet re-uploads, skip and remind; updates from Downloads with saves backed up first; imports from
+  Playnite, F95Checker and the F95zone Library app; moving the library to a new PC.
+- The Books and TV bridge (SPEC.md, "Books and TV"): the contract in the pixel-apk skill first; then Books (one
+  file is one item, already named by its hash), then TV (episodes are harder to match). Each engine's event log
+  and Continue intent are a change in that app, released with it, and made only with the owner's word for that
+  repository. In Library: reading the logs, the one-time match, automatic statuses with Undo, Continue.
 - Done when: clients are tested against recorded responses, the providers have contract tests in
-  each app, and keys never appear in logs (test).
+  each app (event log read from a sequence number, replay changes nothing, old and new schema versions), an
+  emulator test installs a fake engine signed with the test key and sees an item reach Read through the log and
+  Continue open it, and keys never appear in logs (test).
 
 ## M7. Tools
 
-- Per-game display and sound, save backups, phone remote (wake, running game, start on PC),
-  session timer.
+- Per-game display and sound, save backups (with the additions in "Game manager features"), phone remote (wake,
+  running game, start on PC), session timer, screenshots on F12, mods on and off, the Defender scan before first
+  play, Add to Steam.
 - Done when: each tool has tests at the Windows API boundary (fakes) and a run on the Windows runner
   where the API exists there; anything not provable in CI is listed for a check on the owner's PC.
 
 ## M8. Polish and release
 
+- Privacy (PIN or Windows Hello, blur covers, Alt+Q, left out of screen sharing, request log) and controller mode.
 - Accessibility, large fonts, motion per FAMILY-STYLE, baseline profile, cold start measured, lint
   clean, no TODO or placeholder text, update check on the PC.
 - Report in Ukrainian: Перевірено, Лише на папері, Не вдалося.

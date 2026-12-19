@@ -1,14 +1,9 @@
 package ua.olex.family
 
-import android.os.SystemClock
-import android.view.RoundedCorner
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.platform.LocalView
 import kotlin.math.*
-import androidx.activity.BackEventCompat
-import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -96,14 +91,11 @@ fun <K : Any> PageHost(
     var easedTime by remember { mutableStateOf(0f) }
     var launchSpeed by remember { mutableStateOf(0f) }
     var flingScale by remember { mutableStateOf(1f) }
-    val view = LocalView.current
+    val window = rememberWindowFacts()
     val captureRefreshRate = LocalPageRefreshRate.current
-    val insets = view.rootWindowInsets
     val captureRadius = LocalPageWindowRadius.current
     val pixels = LocalDensity.current
-    val radiusPx = captureRadius?.let { with(pixels) { it.toPx() } } ?: listOf(RoundedCorner.POSITION_TOP_LEFT, RoundedCorner.POSITION_TOP_RIGHT,
-        RoundedCorner.POSITION_BOTTOM_LEFT, RoundedCorner.POSITION_BOTTOM_RIGHT)
-        .maxOf { insets?.getRoundedCorner(it)?.radius ?: 0 }.toFloat()
+    val radiusPx = captureRadius?.let { with(pixels) { it.toPx() } } ?: window.cornerRadiusPx()
     val scrim = if (LocalFamilyDark.current) .8f else .2f
     var fromRight by remember { mutableStateOf(false) }
     var committedFrom by remember { mutableStateOf<K?>(null) }
@@ -114,7 +106,7 @@ fun <K : Any> PageHost(
     val density = LocalDensity.current
     val still = decorationOff
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    PredictiveBackHandler(enabled = current != null) { events ->
+    FamilyBackHandler(enabled = current != null) { events ->
         val tracker = VelocityTracker()
         launchSpeed = 0f
         var lastVsync = 0L
@@ -126,11 +118,11 @@ fun <K : Any> PageHost(
                 }
                 try {
                     events.collect { e ->
-                        fromRight = e.swipeEdge == BackEventCompat.EDGE_RIGHT
+                        fromRight = e.fromRight
                         if (startY.isNaN()) startY = e.touchY
                         lift.snapTo(e.touchY - startY)
                         val pull = gestureCurve.getInterpolation(e.progress.coerceIn(0f, 1f))
-                        val time = e.frameTimeMillis.takeIf { it > 0 } ?: SystemClock.uptimeMillis()
+                        val time = e.timeMillis
                         tracker.addPosition(time, Offset(pull, 0f))
                         drag.snapTo(if (still) 0f else pull)
                     }
@@ -144,7 +136,7 @@ fun <K : Any> PageHost(
                 launchSpeed = speed
                 // Shell primes SpringAnimation at the previous vsync; ValueAnimator
                 // starts on the following display pulse. They share the frame clock.
-                val hz = (captureRefreshRate ?: view.display?.refreshRate)?.takeIf { it > 0f } ?: 60f
+                val hz = (captureRefreshRate ?: window.refreshRate())?.takeIf { it > 0f } ?: 60f
                 val period = (1_000_000_000.0 / hz).roundToLong()
                 var springStart = lastVsync
                 var atRest = false
@@ -275,3 +267,9 @@ fun <K : Any> PageHost(
         }
     }
 }
+
+/** One step of a back gesture, as the platform reports it: how far, where the finger is, from which edge, and when. */
+internal class FamilyBackEvent(val progress: Float, val touchY: Float, val fromRight: Boolean, val timeMillis: Long)
+
+/** What a page transition asks of the window it runs in; read when needed, since both can change while the app runs. */
+internal class WindowFacts(val cornerRadiusPx: () -> Float, val refreshRate: () -> Float?)

@@ -1,22 +1,18 @@
 package ua.olex.library
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
+import android.graphics.Typeface
+import java.io.ByteArrayOutputStream
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import ua.olex.family.Messages
-import ua.olex.library.core.Day
-import ua.olex.library.core.Edit
-import ua.olex.library.core.Kind
 import ua.olex.library.core.Library
-import ua.olex.library.core.Progress
-import ua.olex.library.core.ProgressUnit
-import ua.olex.library.core.Status
 import ua.olex.library.core.androidDriver
-
-/** The day every test lives on, so renders and counts never change with the calendar. */
-val TODAY = Day(2026, 12, 17)
-
-val SETTINGS = SettingsActions({}, {}, {}, "42")
 
 /** A record in memory whose changes run at once on the calling thread. Ids are item-1, item-2, ... in order of creation. */
 fun testModel(context: Context, fill: Library.() -> Unit = {}): RecordModel {
@@ -24,32 +20,37 @@ fun testModel(context: Context, fill: Library.() -> Unit = {}): RecordModel {
     var next = 0
     val library = Library(androidDriver(context, null), "test", { clock++ }, { "item-${++next}" })
     library.fill()
-    return RecordModel({ library }, Dispatchers.Unconfined, CoroutineScope(Dispatchers.Unconfined)).also { it.refresh() }
+    return RecordModel(LazyRecord { library }, Dispatchers.Unconfined, CoroutineScope(Dispatchers.Unconfined)).also { it.refresh() }
 }
 
-/** A lived-in record: something of every kind, things under way, finishes this year and before. */
-fun Library.sample() {
-    val wilds = add(Kind.GAME, "Outer Wilds", Edit.Creator("Mobius Digital"), Edit.Year(2019), Edit.Rating(5),
-        Edit.SetProgress(Progress(ProgressUnit.MINUTES, 1500)))
-    finish(wilds, Day(2026, 6, 1))
-    add(Kind.BOOK, "Piranesi", Edit.Creator("Susanna Clarke"), Edit.Year(2020), Edit.SetStatus(Status.ACTIVE),
-        Edit.SetProgress(Progress(ProgressUnit.PAGES, 120)), Edit.Started(Day(2026, 12, 2)))
-    add(Kind.ANIME, "Frieren", Edit.Creator("Madhouse"), Edit.Year(2023), Edit.SetStatus(Status.ACTIVE),
-        Edit.SetProgress(Progress(ProgressUnit.EPISODES, 12)))
-    val days = add(Kind.FILM, "Perfect Days", Edit.Creator("Wim Wenders"), Edit.Year(2023), Edit.Rating(4))
-    finish(days, Day(2026, 12, 1))
-    add(Kind.MANGA, "Vinland Saga", Edit.Creator("Makoto Yukimura"))
-    val saga = add(Kind.COMIC, "Saga", Edit.Creator("Brian K. Vaughan"), Edit.Rating(5))
-    finish(saga, Day(2025, 8, 20))
-    add(Kind.SHOW, "Severance", Edit.Year(2022), Edit.SetStatus(Status.DROPPED))
-    val hand = add(Kind.BOOK, "The Left Hand of Darkness", Edit.Creator("Ursula K. Le Guin"), Edit.Year(1969), Edit.Rating(5),
-        Edit.Notes("Winter, and the long walk across the ice."))
-    finish(hand, Day(2019, 2, 3))
-    finish(hand, Day(2026, 3, 10))
+/** A cover store in a fresh folder that reads pictures on the calling thread. */
+fun testCovers(context: Context): CoverStore =
+    CoverStore(File(context.cacheDir, "covers-" + System.nanoTime()), Dispatchers.Unconfined)
+
+/**
+ * A made-up cover for the tests, so screens with covers can be looked at: a gradient, two discs and the title. It is not the
+ * work's real art (the gallery has no network and keeps no one's artwork).
+ */
+fun fakeCover(title: String, top: Int, bottom: Int): ByteArray {
+    val bitmap = Bitmap.createBitmap(400, 600, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    paint.shader = LinearGradient(0f, 0f, 0f, 600f, top, bottom, Shader.TileMode.CLAMP)
+    canvas.drawRect(0f, 0f, 400f, 600f, paint)
+    paint.shader = null
+    paint.color = 0x38FFFFFF
+    canvas.drawCircle(290f, 190f, 140f, paint)
+    paint.color = 0x2A000000
+    canvas.drawCircle(70f, 430f, 210f, paint)
+    paint.color = 0xFFFFFFFF.toInt()
+    paint.textSize = 46f
+    paint.typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+    val lines = mutableListOf<String>()
+    title.split(' ').forEach { word ->
+        val last = lines.lastOrNull()
+        if (last != null && paint.measureText("$last $word") < 340f) lines[lines.lastIndex] = "$last $word" else lines += word
+    }
+    lines.reversed().forEachIndexed { i, line -> canvas.drawText(line, 30f, 560f - i * 54f, paint) }
+    return ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it) }.toByteArray()
 }
 
-fun messages() = Messages()
-
-/** The id of the item called [title]. */
-fun RecordModel.idOf(title: String): String =
-    ((items as ua.olex.family.Load.Ready).value).first { it.title == title }.id

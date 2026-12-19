@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -78,6 +79,21 @@ fun FamilyNavBar(items: List<NavItem>, selected: Int, onSelect: (Int) -> Unit, f
     if (floating) Surface(shape = RoundedCornerShape(36.dp), color = cs.surfaceContainerHigh, shadowElevation = 4.dp,
         modifier = Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) { tabs() }
     else Surface(color = cs.surfaceContainer) { Column { tabs(); Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars)) } }
+}
+
+/**
+ * The same destinations as [FamilyNavBar], stacked in a navigation rail for a wide window (a PC, a tablet, a phone on its
+ * side): the tabs at the top of a 96 dp column on the page's tone, each with the bar's pill, morphing icon and label.
+ */
+@Composable
+fun FamilyNavRail(items: List<NavItem>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    Surface(modifier.fillMaxHeight().width(96.dp), color = Surfaces.page) {
+        Column(Modifier.selectableGroup().padding(top = 24.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            // At least 64 dp each, taller when larger text needs it.
+            items.forEachIndexed { i, item -> NavTab(item, selected == i, { onSelect(i) }, Modifier.fillMaxWidth().heightIn(min = 64.dp).height(IntrinsicSize.Min)) }
+        }
+    }
 }
 
 @Composable
@@ -162,8 +178,8 @@ private fun NavTab(item: NavItem, selected: Boolean, onClick: () -> Unit, modifi
  * optical size 11, a hair of tracking (0.17 sp). Material's labelMedium (12 sp, 0.5 sp tracking) drew every label about 13 % wider.
  */
 private val navLabelFamily by lazy {
-    androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Font(R.font.google_sans_flex, weight = androidx.compose.ui.text.font.FontWeight(450),
-        variationSettings = androidx.compose.ui.text.font.FontVariation.Settings(androidx.compose.ui.text.font.FontVariation.weight(450),
+    androidx.compose.ui.text.font.FontFamily(familyFont(androidx.compose.ui.text.font.FontWeight(450),
+        androidx.compose.ui.text.font.FontVariation.Settings(androidx.compose.ui.text.font.FontVariation.weight(450),
             androidx.compose.ui.text.font.FontVariation.Setting("opsz", 11f), androidx.compose.ui.text.font.FontVariation.Setting("ROND", 0f))))
 }
 

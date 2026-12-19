@@ -27,18 +27,19 @@ class PersistenceTest {
     @Test fun anAddedItemSurvivesRecreation() {
         waitFor("Nothing here yet")
         compose.onAllNodesWithText("Add").onFirst().performClick()
-        compose.onNodeWithText("Book").performClick()
-        compose.onNode(hasSetTextAction()).performTextInput("Piranesi")
+        compose.onNodeWithText("Film").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("Stalker")
         compose.onAllNodesWithText("Add").filterToOne(hasClickAction() and hasAnyAncestor(isDialog())).performClick()
         waitFor("Status")
-        compose.onAllNodesWithText("Piranesi").onFirst().assertIsDisplayed()
+        compose.onAllNodesWithText("Stalker").onFirst().assertIsDisplayed()
 
         compose.activityRule.scenario.recreate()
         waitFor("Status")
-        compose.onAllNodesWithText("Piranesi").onFirst().assertIsDisplayed()
+        compose.onAllNodesWithText("Stalker").onFirst().assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onAllNodesWithText("Library").onLast().performClick()
         waitFor("Search your library")
-        compose.onNodeWithText("Piranesi").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Show as a list").performClick()
+        compose.onNodeWithText("Stalker").assertIsDisplayed()
     }
 }

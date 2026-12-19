@@ -12,7 +12,11 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import ua.olex.family.FamilyTheme
 import ua.olex.family.Load
+import ua.olex.library.core.Progress
+import ua.olex.library.core.ProgressUnit
 import ua.olex.library.core.Status
+import androidx.compose.runtime.CompositionLocalProvider
+import org.junit.Assert.assertNotNull
 
 /*
  * The owner's day with the record, through the screens: add, mark, finish twice, rate, search, filter and delete.
@@ -26,9 +30,19 @@ class FlowTest {
 
     private lateinit var model: RecordModel
 
-    private fun start(fill: Boolean = false) {
-        model = testModel(compose.activity) { if (fill) sample() }
-        compose.setContent { FamilyTheme { LibraryApp(model, messages(), TODAY, SETTINGS) } }
+    private lateinit var covers: CoverStore
+
+    private fun start(fill: Boolean = false, catalogues: Boolean = false, grid: Boolean = false) {
+        covers = testCovers(compose.activity)
+        model = testModel(compose.activity) { if (fill) sample(covers) }
+        val finder = if (catalogues) testFinder() else null
+        compose.setContent {
+            FamilyTheme {
+                CompositionLocalProvider(LocalCovers provides covers, LocalFinder provides finder) {
+                    LibraryApp(model, messages(), TODAY, SETTINGS, startGrid = grid)
+                }
+            }
+        }
     }
 
     private fun items() = (model.items as Load.Ready).value
@@ -116,6 +130,46 @@ class FlowTest {
         check(compose.onAllNodesWithText("Saga").fetchSemanticsNodes().isNotEmpty()) { "Screen:\n" + texts() }
     }
 
+    @Test fun addFromTheCatalogueKeepsItsWordsAndCover() {
+        start(catalogues = true)
+        tap("Add")
+        tap("Book")
+        compose.onNode(hasSetTextAction()).performTextInput("susanna")
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Jonathan Strange & Mr Norrell").fetchSemanticsNodes().isNotEmpty() }
+        tap("Piranesi")
+        compose.onNodeWithText("From Open Library").assertExists()
+        compose.onNodeWithTag("add-found").performClick()
+        compose.waitUntil(5_000) { (model.items as? Load.Ready)?.value?.isNotEmpty() == true }
+        val book = items().single()
+        assertEquals("Piranesi", book.title)
+        assertEquals("Susanna Clarke", book.creator)
+        assertEquals(2020, book.year)
+        assertEquals(Progress(ProgressUnit.PAGES, 272), book.length)
+        assertEquals(mapOf("openlibrary" to "OL20893680W"), book.externalIds)
+        assertNotNull(book.cover)
+        compose.onNodeWithText("Status").assertExists()
+
+        // The same match again opens the kept one instead of adding it twice.
+        back()
+        compose.onNodeWithText("Up next").assertExists()
+        compose.onNodeWithContentDescription("Add").performClick()
+        tap("Book")
+        compose.onNode(hasSetTextAction()).performTextInput("piranesi")
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("The Dark Brain of Piranesi").fetchSemanticsNodes().isNotEmpty() }
+        tap("Piranesi")
+        tap("Open in your library")
+        assertEquals(1, items().size)
+    }
+
+    @Test fun theGridOpensAnItem() {
+        start(fill = true, grid = true)
+        tap("Library")
+        compose.onNodeWithTag("library-grid").assertExists()
+        compose.onNodeWithTag("library-grid").performScrollToKey(model.idOf("Frieren"))
+        compose.onNodeWithTag("card-" + model.idOf("Frieren")).performClick()
+        compose.onNodeWithText("Episode 12 of 28").assertExists()
+    }
+
     @Test fun anEditSurvivesInTheRecord() {
         start(fill = true)
         tap("Library")
@@ -123,7 +177,7 @@ class FlowTest {
         tap("Progress")
         compose.onNode(hasSetTextAction()).performTextReplacement("24")
         compose.onAllNodesWithText("Save").filterToOne(hasClickAction()).performClick()
-        compose.onNodeWithText("Episode 24").assertExists()
+        compose.onAllNodesWithText("Episode 24 of 28", substring = true).onFirst().assertExists()
         assertEquals(24, items().first { it.title == "Frieren" }.progress?.amount)
     }
 }

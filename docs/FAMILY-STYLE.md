@@ -67,6 +67,11 @@ Not used: large titles under the bar, centred titles, bare back arrows, differen
   shows at the icon's width at +26 ms, fades in and grows sideways to 56 dp by about 190 ms; the platform ripple with its
   sparkle fills the pill's shape; no grey underlay; pills never slide; interruptible.
   The harness draws every 16 ms. For the observed start and shape differences, see google-motion.md section 8.
+- **Rail** (`FamilyNavRail`) in a window 840 dp or wider (the PC, a tablet, a phone on its side): the same tabs, pills,
+  icons and labels stacked at the top of a 96 dp column on the page tone, with two panes beside it (the tab's page, at
+  most 560 dp, and the page of what was opened, or an empty state). A narrower window keeps the bottom bar.
+- **Back** without a gesture of its own (`FamilyBack`): the system's Back on the phone; Esc or the mouse's back button
+  on the PC.
 - **Tab icons** (`MorphSymbol`): the fill changes at once (one frame) both ways. Only an icon whose object acts then makes
   one calm move of its own, as Clock's do (a hand sweeps, a bell rings); nothing moves on letting go. Never one shared
   scale animation and never a cross-fade. Before a release, look at every frame of a new move at full size.
@@ -90,6 +95,11 @@ Not used: large titles under the bar, centred titles, bare back arrows, differen
 - Cover radius 16 dp. A song row: 52 dp cover, title (titleSmall), artist (bodySmall, grey), more button.
 - A shelf shows about **2.4 cards** (the next one peeks): card width = (width - 16 - 12) / 2.4, 12 dp apart.
 - A section header: title with a chevron; tapping it opens the full list.
+- Covers in the kit (`Covers.kt`): `CoverArt` (2:3, cropped, 16 dp; with no picture the control tone with the kind
+  and the title), `CoverCard` (cover, two-line title, grey line, optional `FlatProgress`), `Shelf` with `ShelfTitle`,
+  `CoverGrid` (columns at least 104 dp, 12 dp apart), `CoverHeader` (a page's 128 dp cover beside its title) and
+  `Modifier.bleed` for a row that runs past the page gutter. Covers keep their own colours; the UI never takes
+  colour from them.
 - A card or tile under the finger dips in fast and returns with one soft, small overshoot (`cardPress`).
 - Mini player: a floating card with the cover on the left. Seek bar: wavy while playing, flat when paused.
   Transport: a big tonal play, other buttons plain.
@@ -203,3 +213,12 @@ The scaffold activity handles uiMode so Compose recomputes the palette in place.
 
 Selecting a bottom destination swaps its root content immediately. Independently animate its navigation glyph and pill, and present a delayed list through the normal loading state.
 Use PageHost for a deeper page and for predictive Back. Follow the app counts and exceptions in references/google-median.md. For the Clock-style alarm recipe, FamilySwipeDelete(bothDirections = true) supports either edge.
+
+## The kit on the PC
+
+`family/src/main` is shared; `family/src/android` is what only the phone does (haptics, splash, the system's predictive
+Back, Android's own curves, the wallpaper's colours, Clock's bedtime and globe gestures); `family/desktop` builds the shared
+code with Compose Multiplatform and does the same things the PC's way. The phone's build stays on the skill's Compose pins.
+On the PC: colours are the Material You roles of the 2025 spec grown from Windows' accent colour (tonal spot, as Android
+grows them from the wallpaper), light or dark as Windows is; Material Symbols draw on Skia with the font's own axes; there
+is no haptic motor, so feedback calls do nothing; Clock's own icon gestures draw their resting outline.

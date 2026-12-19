@@ -71,4 +71,6 @@ data class Item(
     val finishes: List<Finish>,
     /** Wall time in milliseconds of the newest change to the item or its finishes. */
     val changed: Long,
+    /** How long the whole thing is (pages, episodes, chapters), when known; never in percent or minutes played. */
+    val length: Progress? = null,
 )

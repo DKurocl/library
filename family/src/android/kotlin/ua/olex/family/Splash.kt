@@ -40,8 +40,8 @@ object SplashHandoff {
     }
 
     private fun handOver(splash: SplashScreenView, reveal: RevealState) {
-        val accelerate = FamilyMotion.platformAccelerate
-        val decelerate = FamilyMotion.platformDecelerate
+        val accelerate = android.animation.TimeInterpolator(FamilyMotion.platformAccelerate::getInterpolation)
+        val decelerate = android.animation.TimeInterpolator(FamilyMotion.platformDecelerate::getInterpolation)
         reveal.value = 0f
         splash.iconView?.animate()?.alpha(0f)?.setDuration(FamilyMotion.splashIcon)?.setInterpolator(accelerate)?.start()
         splash.animate().alpha(0f).setStartDelay(FamilyMotion.splashFadeDelay).setDuration(FamilyMotion.splashFade).setInterpolator(decelerate).withEndAction { splash.remove() }.start()

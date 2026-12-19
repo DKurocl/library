@@ -16,6 +16,7 @@ sealed interface Edit {
     data class Rating(val stars: Int?) : Edit
     data class Notes(val notes: String) : Edit
     data class SetProgress(val progress: Progress?) : Edit
+    data class Length(val length: Progress?) : Edit
     data class Started(val day: Day?) : Edit
     data class ExternalId(val source: String, val id: String?) : Edit
 }
@@ -85,7 +86,10 @@ class Library(
     }
 
     /** Changes stored here after [after], for the other device. */
-    fun changesSince(after: Long): Batch = store.since(after)
+    fun changesSince(after: Long, limit: Long? = null): Batch = store.since(after, limit)
+
+    /** The covers the record's items show (deleted items left out), by hash. */
+    fun coversInUse(): Set<String> = items().mapNotNullTo(mutableSetOf()) { it.cover }
 
     /** Merges changes from the other device and returns how many were newer than what was here. */
     fun receive(changes: List<Change>): Int {
@@ -169,6 +173,13 @@ class Library(
             is Edit.SetProgress -> {
                 require(edit.progress == null || edit.progress.unit in kind.progressUnits) { "${kind.label} has no progress in ${edit.progress?.unit}" }
                 Field.PROGRESS to edit.progress?.toString()
+            }
+            is Edit.Length -> {
+                val length = edit.length
+                require(length == null || length.unit in kind.progressUnits && length.unit != ProgressUnit.PERCENT &&
+                    length.unit != ProgressUnit.MINUTES) { "${kind.label} has no length in ${length?.unit}" }
+                require(length == null || length.amount in 1..1_000_000) { "A length is 1 to 1000000" }
+                Field.LENGTH to length?.toString()
             }
             is Edit.Started -> Field.STARTED to edit.day?.toString()
             is Edit.ExternalId -> {

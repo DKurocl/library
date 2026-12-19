@@ -91,16 +91,6 @@ fun FamilyMenu(expanded: Boolean, onDismiss: () -> Unit, actions: List<String>,
     }
 }
 
-/** The platform owns the dialog scrim. Run inside the dialog composition. */
-@Composable
-internal fun PixelDialogDim() {
-    val view = androidx.compose.ui.platform.LocalView.current
-    androidx.compose.runtime.SideEffect {
-        val window = (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
-        window?.setDimAmount(.60f)
-    }
-}
-
 /** A short decision or edit with a title and the family's normal button and field semantics. */
 @Composable
 fun FamilyDialog(title: String, onDismiss: () -> Unit, confirmButton: @Composable () -> Unit,

@@ -143,6 +143,12 @@ jobs:
           packages: "platforms;android-37.1"
       - name: Test and package the MSI
         run: ./gradlew :core:jvmTest :desktop:test :desktop:packageMsi
+      # The PC's design gate: every screen in the window, light, dark and at 200 % text, as one sheet.
+      - name: Assemble the PC design gallery
+        shell: pwsh
+        run: |
+          python -m pip install --quiet Pillow numpy
+          python .agents/skills/pixel-apk/scripts/gallery_sheet.py desktop/build/reports/ui-previews desktop/build/reports/pc-gallery.png
       - name: Install the MSI and start PC (smoke test)
         shell: pwsh
         run: |
@@ -153,6 +159,9 @@ jobs:
           $exe = Get-ChildItem "$env:LOCALAPPDATA", "$env:ProgramFiles" -Recurse -Filter PC.exe -ErrorAction SilentlyContinue | Select-Object -First 1
           if (-not $exe) { throw 'PC.exe not found after install' }
           & ./scripts/smoke-pc.ps1 $exe.FullName
+          # Sync's own check in the installed runtime: certificate, TLS with EC keys, the HTTP server, a loopback pairing.
+          $check = Start-Process $exe.FullName -ArgumentList '--check-sync' -Wait -PassThru
+          if ($check.ExitCode -ne 0) { throw "The installed PC failed its sync check (exit $($check.ExitCode))" }
           New-Item -ItemType Directory -Force pc-out | Out-Null
           Copy-Item $msi.FullName "pc-out/pc-v$env:GITHUB_RUN_NUMBER.msi"
       - uses: actions/upload-artifact@v4

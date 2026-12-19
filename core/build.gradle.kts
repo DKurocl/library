@@ -6,6 +6,17 @@ plugins {
     alias(libs.plugins.sqldelight)
 }
 kotlin {
+    // javaMain: what the JVM and Android share beyond common Kotlin (java.net, javax.net.ssl, java.security).
+    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class)
+    applyDefaultHierarchyTemplate {
+        common {
+            group("java") {
+                withJvm()
+                // The Android KMP library target is not an androidTarget(); pick its compilations by platform.
+                withCompilations { it.target.platformType == org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType.androidJvm }
+            }
+        }
+    }
     jvm()
     android {
         namespace = "ua.olex.library.core"

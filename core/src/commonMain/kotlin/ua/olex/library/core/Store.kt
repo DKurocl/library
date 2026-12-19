@@ -34,8 +34,9 @@ class Store(driver: SqlDriver) {
     /** The ids of every finish that names [itemId], deleted ones included. */
     fun finishesOf(itemId: String): List<String> = queries.finishesOf(itemId).executeAsList()
 
-    fun since(after: Long): Batch {
-        val rows = queries.since(after).executeAsList()
+    /** Changes stored after [after]; at most [limit] of them when given, so a large record goes over in pages. */
+    fun since(after: Long, limit: Long? = null): Batch {
+        val rows = (if (limit == null) queries.since(after) else queries.sincePage(after, limit)).executeAsList()
         return Batch(rows.map { it.toChange() }, rows.lastOrNull()?.seq ?: after)
     }
 
