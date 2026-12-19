@@ -30,6 +30,10 @@ val code = (System.getenv("LIBRARY_BUILD") ?: System.getenv("GITHUB_RUN_NUMBER")
 compose.desktop {
     application {
         mainClass = "ua.olex.library.windows.MainKt"
+        // Windows 11 x64 on current hardware only: generational ZGC keeps pauses out of frames, the class archive made on
+        // first start (beside the app, which a per-user install may write) cuts later starts, and Skia draws with Direct3D 12.
+        jvmArgs("-XX:+UseZGC", "-XX:+ZGenerational", "-XX:+AutoCreateSharedArchive", "-XX:SharedArchiveFile=\$APPDIR/library.jsa",
+            "-Dskiko.renderApi=DIRECT3D")
         nativeDistributions {
             targetFormats(TargetFormat.Msi)
             // From :desktop:suggestRuntimeModules; without them the packaged app starts with no window. jdk.crypto.ec is
