@@ -97,6 +97,7 @@ internal fun ItemPage(item: Item, today: Day, model: RecordModel, messages: Mess
                     }
                 }
             })
+        if (item.kind == Kind.GAME) LocalGameDesk.current?.GameSection(item, open)
         FamilyGroup(null, listOfNotNull<@Composable (RowPlace) -> Unit>(
             { place -> FamilyRow(place, "Status", item.statusLabel) { open("item/${item.id}/status") } },
             { place -> FamilyRow(place, "Rating", item.rating?.let { stars(it) } ?: "Not rated") { open("item/${item.id}/rating") } },

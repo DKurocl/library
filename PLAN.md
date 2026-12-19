@@ -60,6 +60,9 @@ a device, never on paper. Ship complete features only.
 
 ## M5. Launcher
 
+- Built 2026-12-19: every scanner below and Riot, launch through store links or programs, play time from
+  processes, sessions, first start sets Playing, the game page with Play, the tray's recent games. Left in M5: the
+  game manager line below.
 - Scanners for Steam, Epic, GOG first (tests on fixture files and registry dumps), then EA, Ubisoft,
   Battle.net, Xbox; manual add; launch through store links or exe; play time from processes;
   sessions; first start sets Playing.
@@ -90,6 +93,9 @@ a device, never on paper. Ship complete features only.
 
 ## M7. Game tools
 
+- Built 2026-12-19 (SPEC.md section 4): the upscaler swap with signature checks, OptiScaler, ReShade and mods, with
+  versions read again every 6 hours. Tested against recorded responses and fixture games; the real Windows
+  signature check runs in the tests. Left for a check on the owner's PC: a real download and install into a game.
 - Save backups (with the additions in "Game manager features"), screenshots on F12, mods on and off, the Defender
   scan before first play, Add to Steam. (Display and sound modes, waking the PC and timers went to the PC app.)
 - Done when: each tool has tests at the Windows API boundary (fakes) and a run on the Windows runner

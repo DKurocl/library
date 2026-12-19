@@ -121,6 +121,8 @@ internal fun LibraryApp(
     var sort by rememberSaveable { mutableStateOf(Sort.RECENT) }
     var year by rememberSaveable { mutableIntStateOf(today.year) }
     var grid by rememberSaveable { mutableStateOf(startGrid) }
+    var onDesk by rememberSaveable { mutableStateOf(false) }
+    val desk = LocalGameDesk.current
     val fab = rememberFabState()
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = LocalFocusManager.current
@@ -164,6 +166,7 @@ internal fun LibraryApp(
         ) {
             when (tab) {
                 Tab.SETTINGS -> Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    desk?.SettingsGroups(open)
                     SettingsContent(settings) { route = "pair" }
                 }
                 Tab.LIBRARY -> {
@@ -180,11 +183,14 @@ internal fun LibraryApp(
                     Chips("Any status", statuses.map { kind?.label(it) ?: anyStatus.getValue(it) }, statuses.indexOf(status)) { i ->
                         status = statuses.getOrNull(i)
                     }
+                    if (desk != null) Chips("Anywhere", listOf(desk.filterLabel), if (onDesk) 0 else -1) { onDesk = it == 0 }
                     Records(model, messages, Modifier.weight(1f), grid) { all ->
-                        LibraryList(Views.search(all, query, kind, status, sort), all.isEmpty(), grid, open) {
+                        val shown = Views.search(all, query, kind, status, sort).let { found -> if (desk != null && onDesk) found.filter(desk::passes) else found }
+                        LibraryList(shown, all.isEmpty(), grid, open) {
                             query = ""
                             kind = null
                             status = null
+                            onDesk = false
                         }
                     }
                 }
@@ -222,6 +228,7 @@ internal fun LibraryApp(
         else SearchPage(kind, adding, model, messages, back = { route = "add" }, pick = { route = "$shown/found" }, added = { route = "item/$it" })
     }
     shown == "pair" -> settings.sync?.let { PairPage(it) { route = null } } ?: LaunchedEffect(shown) { route = null }
+    desk != null && desk.ownsPage(shown) -> desk.Page(shown, back = { route = parent(shown) }, open = open)
     shown == "sort" -> ChoicePage("Sort by", Sort.entries.map { it.label }, sort.ordinal, { route = null }) { sort = Sort.entries[it] }
     else -> {
         val parts = shown.split('/')
@@ -230,11 +237,16 @@ internal fun LibraryApp(
         else when (parts.getOrNull(2)) {
             "status" -> StatusPage(item, today, model, messages) { route = "item/${item.id}" }
             "rating" -> RatingPage(item, model, messages) { route = "item/${item.id}" }
-            else -> ItemPage(item, today, model, messages, back = { route = null }, open = open,
+            null -> ItemPage(item, today, model, messages, back = { route = null }, open = open,
                 leave = { text, action, onAction ->
                     route = null
                     notice = Notice(text, action, onAction)
                 })
+            else -> {
+                val rest = parts.drop(2).joinToString("/")
+                if (desk != null && desk.ownsItemPage(rest)) desk.ItemSubPage(item, rest, back = { route = parent(shown) }, open = open)
+                else LaunchedEffect(shown) { route = "item/${item.id}" }
+            }
         }
     }
         }
@@ -343,6 +355,7 @@ private fun ColumnScope.YearContent(items: List<Item>, today: Day, year: Int, pi
 
 @Composable
 private fun LibraryList(shown: List<Item>, nothingYet: Boolean, grid: Boolean, open: (String) -> Unit, clear: () -> Unit) {
+    val desk = LocalGameDesk.current
     when {
         nothingYet -> EmptyState(Glyph.BOOKMARK, "Nothing here yet", "Everything you play, read and watch will appear here.",
             action = "Add", onAction = { open("add") })
@@ -351,7 +364,7 @@ private fun LibraryList(shown: List<Item>, nothingYet: Boolean, grid: Boolean, o
             val state = rememberLazyGridState()
             KeepNewTopInView(shown, { state.firstVisibleItemIndex }) { state.scrollToItem(0) }
             CoverGrid(shown, { it.id }, Modifier.fillMaxSize().testTag("library-grid"), state = state) { item ->
-                ItemCard(item, listOfNotNull(item.statusLabel, item.year?.toString()).joinToString(" · "), open)
+                ItemCard(item, desk?.line(item)?.let { "${item.statusLabel} · $it" } ?: listOfNotNull(item.statusLabel, item.year?.toString()).joinToString(" · "), open)
             }
         }
         else -> {
@@ -361,7 +374,7 @@ private fun LibraryList(shown: List<Item>, nothingYet: Boolean, grid: Boolean, o
                 itemsIndexed(shown, key = { _, item -> item.id }) { i, item ->
                     val art = cover(item.cover)
                     FamilyRow(RowPlace(i == 0, i == shown.lastIndex), item.title,
-                        listOfNotNull(item.statusLabel, item.kind.label, item.year?.toString()).joinToString(" · "),
+                        desk?.line(item)?.let { "${item.statusLabel} · $it" } ?: listOfNotNull(item.statusLabel, item.kind.label, item.year?.toString()).joinToString(" · "),
                         leading = { CoverArt(art.image, "", Modifier.width(40.dp), pending = true) }) { open("item/${item.id}") }
                 }
             }

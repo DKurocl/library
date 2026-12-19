@@ -23,7 +23,8 @@ class PlayWatcher(
     private val folders: () -> Map<String, String>,
     private val programs: () -> List<String>,
     private val now: () -> Long,
-    private val started: (key: String) -> Unit,
+    /** A game began; [programs] are its programs running now (the game itself among them). */
+    private val started: (key: String, programs: List<String>) -> Unit,
     private val ended: (key: String, start: Long, end: Long) -> Unit,
     private val grace: Int = 2,
 ) {
@@ -36,14 +37,15 @@ class PlayWatcher(
     @Synchronized
     fun tick() {
         val t = now()
-        val paths = programs().map { it.lowercase().replace('/', '\\') }
-        val seen = folders().filterValues { folder ->
+        val all = programs().map { it.replace('/', '\\') }
+        val inside = folders().mapValues { (_, folder) ->
             val prefix = folder.lowercase().replace('/', '\\').trimEnd('\\') + "\\"
-            prefix.length > 4 && paths.any { it.startsWith(prefix) }
-        }.keys
+            if (prefix.length > 4) all.filter { it.lowercase().startsWith(prefix) } else emptyList()
+        }.filterValues { it.isNotEmpty() }
+        val seen = inside.keys
         for (key in seen) {
             val run = runs[key]
-            if (run == null) { runs[key] = Run(t, t); started(key) } else { run.last = t; run.missed = 0 }
+            if (run == null) { runs[key] = Run(t, t); started(key, inside.getValue(key)) } else { run.last = t; run.missed = 0 }
         }
         val gone = runs.filterKeys { it !in seen }
         for ((key, run) in gone) {

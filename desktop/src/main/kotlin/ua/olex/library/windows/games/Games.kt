@@ -23,8 +23,10 @@ data class Session(val key: String, val start: Long, val end: Long) {
 data class Custom(
     /** Starts the game instead of the store's own link. */
     val launch: Launch? = null,
-    /** The game's main program, for the tools (ReShade needs it); found by itself when not set. */
+    /** The game's main program, for the tools (ReShade needs it), as the owner picked it. */
     val exe: String? = null,
+    /** The program Library saw running the last time the game was played; used when the owner has not picked one. */
+    val seenExe: String? = null,
 )
 
 /** Everything about games that stays on this PC, in `games.json`. */

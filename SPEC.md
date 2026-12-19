@@ -106,9 +106,14 @@ not the engines. Each app works alone; with both installed they behave as one.
 
 ## 3. Windows: the game library and launcher
 
-- **Finds installed games**: Steam (`libraryfolders.vdf`, `appmanifest_*.acf`), Epic Games
-  (launcher manifests), GOG Galaxy (registry), EA app, Ubisoft Connect, Battle.net, Xbox and
-  Microsoft Store, plus any `.exe` or shortcut added by hand. A rescan finds new and removed games.
+Decided 2026-12-19 by the owner: Library for Windows is a launcher of its own that replaces Playnite, not a mod of
+the Steam client. Add to Steam stays a small tool (section 4).
+
+- **Finds installed games**: Steam (`libraryfolders.vdf`, `appmanifest_*.acf`, time played from
+  `localconfig.vdf`), Epic Games (launcher manifests), GOG Galaxy (registry), Riot Client (its installs file and
+  product settings), EA app, Ubisoft Connect, Battle.net, Xbox and Microsoft Store, plus any `.exe` or shortcut
+  added by hand. A scan runs at start and on Find games now. A new game is added to the record (matched to an
+  item already there by store id, then by title); a game that leaves the PC stays in the record, only its Play goes.
 - **Starts them** through the store's own link (for example `steam://rungameid/<id>`) or the exe, and
   counts time played from the game's processes (those running from its install folder). Sessions are
   kept, so time played per day, per game and per year is shown.
@@ -121,8 +126,26 @@ not the engines. Each app works alone; with both installed they behave as one.
 
 ## 4. Windows: game tools
 
-Each tool is finished or not shipped. The first set is in the table below (save backups, screenshots, mods, the
-Defender scan, Add to Steam). Save backups: for a game whose saves folder is known or set by hand, back up to a
+Each tool is finished or not shipped. Asked by the owner on 2026-12-19, and built first:
+
+- **Upscalers**: the DLSS (Super Resolution, Frame Generation, Ray Reconstruction), FSR 3.1 and XeSS DLLs in a game
+  are listed with their versions and can be changed to any version in the DLSS Swapper manifest (a public list on
+  GitHub, read again every 6 hours). Each DLL is downloaded once, and used only when its MD5 matches the list and
+  Windows says NVIDIA, AMD or Intel signed it. The game's own DLL is kept beside it and can be put back. One page
+  updates every game at once; games with anti-cheat (Easy Anti-Cheat, BattlEye, Vanguard, FACEIT) are left alone
+  there and warned about on their own page. "DLSS 5" is the newest version in the list (310.9.16 on 2026-12-19).
+- **Frame generation**: through OptiScaler (its newest GitHub release, read every 6 hours), installed beside the
+  game's program under a free proxy name (dxgi, winmm, version, dbghelp, wininet or winhttp) without overwriting any
+  game file, updated and removed in one click. It adds FSR frame generation on cards without DLSS Frame Generation
+  (the owner's RTX 3070 Ti). DLSS Frame Generation itself is the upscaler swap above, for RTX 40 and 50 cards.
+- **ReShade**: the newest version from reshade.me (read every 6 hours), taken from the setup's own archive,
+  installed under the DLL the game's graphics API needs (read from the program, or chosen), with the standard
+  shaders if wanted; updated and removed in one click. Vulkan is refused (it needs a layer for the whole PC).
+- **Mods**: a mod from an archive (zip, 7z, rar) or a folder is kept apart, put into the game while it is on, in an
+  order the owner sets (later wins), into a folder of the game the owner picks; a game file a mod replaces is kept
+  and put back when the mod goes. Files two mods share are shown.
+
+The rest of the first set is in the table below (save backups, screenshots, the Defender scan, Add to Steam). Save backups: for a game whose saves folder is known or set by hand, back up to a
 chosen folder on demand and after each session, and restore one.
 
 Tools for the computer itself (display and sound modes, waking the PC from the phone, timers) belong to the PC app,

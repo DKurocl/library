@@ -14,24 +14,33 @@ enum class GraphicsApi(val label: String, val dll: String?) {
     VULKAN("Vulkan", null);
 
     companion object {
-        /** From the program's imports; DirectX 10 to 12 is the guess when nothing tells (many games load it late). */
-        fun of(pe: Pe): GraphicsApi {
-            val imports = pe.imports.map { it.lowercase() }
+        /**
+         * From the program's imports. Many games load DirectX late, so a DirectX 10 to 12 shader compiler (d3dcompiler_4x)
+         * counts for DXGI even beside a d3d9 import (kept for debug markers), and DXGI is the guess when nothing tells.
+         */
+        fun of(pe: Pe): GraphicsApi = of(pe.imports)
+
+        fun of(names: List<String>): GraphicsApi {
+            val imports = names.map { it.lowercase() }
             return when {
-                "d3d9.dll" in imports -> D3D9
                 imports.any { it == "d3d12.dll" || it == "d3d11.dll" || it == "dxgi.dll" || it == "d3d10.dll" || it == "d3d10_1.dll" } -> DXGI
+                imports.any { it.startsWith("d3dcompiler_4") } -> DXGI
+                "d3d9.dll" in imports -> D3D9
                 "opengl32.dll" in imports -> OPENGL
                 "vulkan-1.dll" in imports -> VULKAN
                 else -> DXGI
             }
         }
+
+        /** The API a ReShade already in the game was installed for. */
+        fun ofDll(name: String): GraphicsApi? = entries.firstOrNull { it.dll.equals(name, true) } ?: if (name.startsWith("d3d1", true)) DXGI else null
     }
 }
 
 /** The program a game starts as: guessed from its folder (Unreal's Shipping build, the biggest program, a name like the folder's). */
 fun mainExe(folder: File): File? {
     if (!folder.isDirectory) return null
-    val skip = Regex("unins|crash|report|setup|redist|dxsetup|easyanticheat|beservice|battleye|cefsharp|helper|updater|installer|dotnet|python|vc_?redist|ue4prereq|uninstall|touchup|cleanup|benchmark|server", RegexOption.IGNORE_CASE)
+    val skip = NOT_THE_GAME
     val folderName = folder.name.lowercase().filter { it.isLetterOrDigit() }
     return folder.walkTopDown().maxDepth(6).onEnter { !it.name.startsWith(".") && !it.name.equals("_CommonRedist", true) && !it.name.equals("Engine", true) }
         .filter { it.isFile && it.extension.equals("exe", true) && !skip.containsMatchIn(it.name) }
@@ -45,6 +54,9 @@ fun mainExe(folder: File): File? {
             score
         }
 }
+
+/** Programs in a game's folder that are not the game: installers, crash reporters, consoles, editors, anti-cheat. */
+val NOT_THE_GAME = Regex("unins|crash|report|setup|redist|dxsetup|easyanticheat|beservice|battleye|cefsharp|helper|updater|installer|dotnet|python|vc_?redist|ue4prereq|uninstall|touchup|cleanup|benchmark|server|vconsole|steamerror|overlay|dumper|editor|compiler|sdk|tool|launcherpatcher|errorreporter|webhelper|crs-", RegexOption.IGNORE_CASE)
 
 /** ReShade in one game: the DLL it was put in as, its version, and whether Library put it there. */
 data class ReShadeState(val dll: File, val version: String?, val ours: Boolean)

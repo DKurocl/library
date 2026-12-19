@@ -34,6 +34,8 @@ import ua.olex.library.LazyRecord
 import ua.olex.library.LibraryApp
 import ua.olex.library.LocalCovers
 import ua.olex.library.LocalFinder
+import ua.olex.library.LocalGameDesk
+import ua.olex.family.Load
 import ua.olex.library.RecordModel
 import ua.olex.library.SettingsActions
 import ua.olex.library.core.Catalogues
@@ -88,20 +90,36 @@ private fun checkSync(): Boolean = runCatching {
 private fun pc() = application {
     val icon = remember { BitmapPainter(useResource("pc.png", ::loadImageBitmap)) }
     var shown by remember { mutableStateOf(true) }
-    // Closing the window keeps Library in the tray (SPEC.md); Quit in the tray's menu ends it.
+    val app = remember { WindowsApp() }
+    DisposableEffect(app) { onDispose { app.desk?.stop() } }
+    // Closing the window keeps Library in the tray (SPEC.md); Quit in the tray's menu ends it. The games played last are
+    // one click away there.
     Tray(icon, tooltip = "Library", onAction = { shown = true }, menu = {
         Item("Open Library", onClick = { shown = true })
-        Item("Quit", onClick = ::exitApplication)
+        app.desk?.let { desk ->
+            val recent = desk.installed.values.mapNotNull { g -> desk.lastPlayed(g.key)?.let { g to it } }.sortedByDescending { it.second }.take(5)
+            if (recent.isNotEmpty()) {
+                Separator()
+                recent.forEach { (game, _) -> Item(game.title, onClick = { desk.play(game) }) }
+                Separator()
+            }
+        }
+        Item("Quit", onClick = { app.desk?.stop(); exitApplication() })
     })
     val state = rememberWindowState(size = DpSize(1180.dp, 760.dp), position = WindowPosition.PlatformDefault)
     Window({ shown = false }, state, visible = shown, title = "Library", icon = icon) {
-        PcApp { kind, write -> save(window, kind, write) }
+        PcApp(app) { kind, write -> save(window, kind, write) }
     }
+}
+
+/** What the window and the tray share: the games desk, once the window has made it. */
+internal class WindowsApp {
+    var desk by mutableStateOf<WindowsDesk?>(null)
 }
 
 /** The app in the window: the shared Library screens on the PC's record, covers and catalogues. */
 @Composable
-internal fun PcApp(save: (String, (File) -> Unit) -> Unit) {
+internal fun PcApp(app: WindowsApp = remember { WindowsApp() }, save: (String, (File) -> Unit) -> Unit) {
     val folder = remember { dataFolder() }
     val scope = rememberCoroutineScope()
     val record = remember { LazyRecord { openRecord(folder) } }
@@ -114,6 +132,11 @@ internal fun PcApp(save: (String, (File) -> Unit) -> Unit) {
     }
     val messages = remember { Messages() }
     val covers = remember { CoverStore(File(folder, "covers")) }
+    val desk = remember { WindowsDesk(folder, record, model, covers, messages, scope) }
+    LaunchedEffect(desk) { app.desk = desk; desk.start() }
+    // The desk matches installed games to the record as the screens see it.
+    LaunchedEffect(model.items) { (model.items as? Load.Ready)?.value?.let(desk::itemsChanged) }
+    val pages = remember { Desk(desk) }
     val finder = remember {
         val web = HttpWeb()
         Finder({ Catalogues.forKind(it, web) }, web::bytes, Dispatchers.IO)
@@ -123,7 +146,7 @@ internal fun PcApp(save: (String, (File) -> Unit) -> Unit) {
         model.run({ file.writeText(text()) }) { result -> messages.show(if (result.isSuccess) "Record exported" else "Could not save the file") }
     }
     FamilyTheme {
-        CompositionLocalProvider(LocalCovers provides covers, LocalFinder provides finder) {
+        CompositionLocalProvider(LocalCovers provides covers, LocalFinder provides finder, LocalGameDesk provides pages) {
             LibraryApp(
                 model, messages, Day(today.year, today.monthValue, today.dayOfMonth),
                 SettingsActions(
