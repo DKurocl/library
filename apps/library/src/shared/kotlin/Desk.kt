@@ -9,9 +9,12 @@ import ua.olex.library.core.Item
  * pages of its own. The phone has none, so every screen works without it.
  */
 interface GameDesk {
-    /** On a game's page, right under its header: Play, the store, time played, and the way to its tools. */
+    /**
+     * A game's whole page in place of the usual header: its art, Play, time played, its tools, and [record] (status, rating,
+     * finishes, details) placed where the desk lays it out.
+     */
     @Composable
-    fun GameSection(item: Item, open: (String) -> Unit)
+    fun GameSection(item: Item, open: (String) -> Unit, record: @Composable () -> Unit)
 
     /** Whether "item/<id>/[rest]" is one of this desk's pages (a game's tools). */
     fun ownsItemPage(rest: String): Boolean

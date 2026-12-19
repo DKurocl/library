@@ -19,11 +19,11 @@ class CoverStore(private val dir: File, private val io: CoroutineContext = Dispa
     private val memory = PictureCache(MEMORY_BYTES)
 
     /**
-     * Keeps [bytes] as a cover at most [MAX_WIDTH] px wide and returns its hash. The same picture twice is kept once.
-     * Fails when the bytes are not a picture the platform can read.
+     * Keeps [bytes] as a cover at most [maxWidth] px wide (a cover's 600 unless it is wide art for a banner) and returns its
+     * hash. The same picture twice is kept once. Fails when the bytes are not a picture the platform can read.
      */
-    fun put(bytes: ByteArray): String {
-        val (jpeg, fitted) = fitPicture(bytes, MAX_WIDTH, QUALITY)
+    fun put(bytes: ByteArray, maxWidth: Int = MAX_WIDTH): String {
+        val (jpeg, fitted) = fitPicture(bytes, maxWidth, QUALITY)
         val sha = MessageDigest.getInstance("SHA-256").digest(jpeg).joinToString("") { "%02x".format(it) }
         val file = file(sha)
         if (!file.exists()) {

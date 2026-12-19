@@ -41,7 +41,32 @@ fun Library.sampleGames(covers: CoverStore?) {
 private fun release(v: String, label: String = "") = Release(v, "0".repeat(32), null, "https://example.test/$v.zip", label = label)
 
 /** Fixed answers for every Windows page: three games on this PC, one running, tools found in Cyberpunk. */
-class SampleDesk(private val model: RecordModel) : DeskModel {
+/** Made-up wide art: a sunset gradient with a skyline of blocks, 1920 x 620 like Steam's library hero. */
+fun fakeHero(): ByteArray {
+    val surface = org.jetbrains.skia.Surface.makeRasterN32Premul(1920, 620)
+    val canvas = surface.canvas
+    val paint = org.jetbrains.skia.Paint()
+    for (y in 0 until 620) {
+        val t = y / 619f
+        fun mix(a: Int, b: Int) = (a * (1 - t) + b * t).toInt()
+        paint.color = (0xFF shl 24) or (mix(0xFF, 0x2A) shl 16) or (mix(0x3D, 0x10) shl 8) or mix(0x7F, 0x4A)
+        canvas.drawRect(org.jetbrains.skia.Rect.makeXYWH(0f, y.toFloat(), 1920f, 1f), paint)
+    }
+    canvas.drawCircle(1400f, 260f, 150f, org.jetbrains.skia.Paint().apply { color = 0x66FFE14D; isAntiAlias = true })
+    val block = org.jetbrains.skia.Paint().apply { color = 0xFF120A1F.toInt() }
+    var x = 0f
+    var i = 0
+    while (x < 1920f) {
+        val w = 60f + (i * 37 % 90)
+        val h = 140f + (i * 53 % 260)
+        canvas.drawRect(org.jetbrains.skia.Rect.makeXYWH(x, 620f - h, w - 8f, h), block)
+        x += w; i++
+    }
+    return surface.makeImageSnapshot().encodeToData(org.jetbrains.skia.EncodedImageFormat.JPEG, 90)!!.bytes
+}
+
+class SampleDesk(private val model: RecordModel, private val heroes: Map<String, String> = emptyMap()) : DeskModel {
+    override fun hero(key: String): String? = heroes[key]
     private val games = mapOf(
         "Cyberpunk 2077" to Installed(Store.GOG, "1423049311", "Cyberpunk 2077", "D:\\GOG Games\\Cyberpunk 2077",
             Launch.Program("D:\\GOG Games\\Cyberpunk 2077\\bin\\x64\\Cyberpunk2077.exe"), page = "https://www.gog.com/game/cyberpunk_2077"),

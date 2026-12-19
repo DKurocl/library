@@ -48,7 +48,7 @@ class GalleryTest {
     private fun shot(screen: Screen, variant: String, width: Int = 1180, height: Int = 760, name: String = screen.name, desk: Boolean = false) = runDesktopComposeUiTest(width, height) {
         val covers = testCovers()
         val model = testModel { if (!screen.empty) { sample(covers); if (desk) sampleGames(covers) } }
-        val pages = if (desk) Desk(SampleDesk(model)) { GALLERY_NOW } else null
+        val pages = if (desk) Desk(SampleDesk(model, mapOf("gog:1423049311" to covers.put(fakeHero(), 1920)))) { GALLERY_NOW } else null
         val route = screen.route?.invoke(model)
         val adding = AddSearch().also { screen.search?.invoke(it) }
         val finder = testFinder()
@@ -110,6 +110,17 @@ class GalleryTest {
         Screen("desk-stores", Tab.SETTINGS, { "games/stores" }, expect = "Battle.net"),
         Screen("desk-uninstall", Tab.LIBRARY, { "item/" + it.idOf("Dota 2") }, expect = "Uninstall Dota 2?", tap = "Uninstall"),
     )
+
+    /** A maximised window on a large screen, as the owner uses it. */
+    @Test fun largeWindow() {
+        val failures = mutableListOf<String>()
+        for ((screen, variant) in listOf("desk-game" to "dark", "desk-game-running" to "light", "desk-library" to "dark", "desk-game-not-here" to "dark")) {
+            runCatching { shot(deskScreens.first { it.name == screen }, variant, width = 1720, height = 1040, name = "large-$screen", desk = true) }
+                .onFailure { failures += "$screen: ${it.message?.lineSequence()?.firstOrNull()}" }
+        }
+        shot(screens.first { it.name == "home" }, "dark", width = 1720, height = 1040, name = "large-home")
+        check(failures.isEmpty()) { failures.joinToString("\n") }
+    }
 
     @Test fun everyWindowsPage() {
         val failures = mutableListOf<String>()

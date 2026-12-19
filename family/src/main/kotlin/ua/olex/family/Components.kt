@@ -24,6 +24,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -343,6 +345,8 @@ fun PageScaffold(
     onRefresh: (() -> Unit)? = null, busy: Boolean = false,
     /** A line of context under the title; only a root page has one. */
     subtitle: String? = null,
+    /** The content takes the whole width of a wide window (a grid of covers, a game's page); otherwise it stops at [UiTokens.pageMaxWidth], centred. */
+    wide: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (onBack != null && !LocalBackHost.current) FamilyBack(onBack = onBack)
@@ -375,8 +379,12 @@ fun PageScaffold(
         }) {
             FamilyTopBar(title, onBack, Modifier.statusBarsPadding(), actions, overflow, subtitle)
             val page: @Composable (Modifier) -> Unit = { m ->
-                Column(m.let { if (fab != null) it.fabScroll(fab) else it }.let { if (scroll) it.verticalScroll(rememberScrollState()) else it }
-                    .padding(horizontal = UiTokens.pageGutter, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+                // The scroll is the whole width, so the wheel works beside a centred page too.
+                Box(m.fillMaxWidth().let { if (fab != null) it.fabScroll(fab) else it }.let { if (scroll) it.verticalScroll(rememberScrollState()) else it },
+                    contentAlignment = Alignment.TopCenter) {
+                    Column((if (wide) Modifier else Modifier.widthIn(max = UiTokens.pageMaxWidth)).fillMaxWidth().let { if (scroll) it else it.fillMaxHeight() }
+                        .padding(horizontal = UiTokens.pageGutter, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+                }
             }
             if (onRefresh == null) page(Modifier.weight(1f))
             else {

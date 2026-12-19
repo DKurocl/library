@@ -35,6 +35,7 @@ import ua.olex.library.LibraryApp
 import ua.olex.library.LocalCovers
 import ua.olex.library.LocalFinder
 import ua.olex.library.LocalGameDesk
+import ua.olex.library.Tab
 import ua.olex.family.Load
 import ua.olex.library.RecordModel
 import ua.olex.library.SettingsActions
@@ -163,6 +164,8 @@ internal fun PcApp(app: WindowsApp = remember { WindowsApp() }, save: (String, (
                     version = version,
                     sync = sync.panel(System.currentTimeMillis()),
                 ),
+                // A launcher opens on its covers.
+                startTab = Tab.LIBRARY,
             )
         }
     }

@@ -96,6 +96,8 @@ object Surfaces {
 
 object UiTokens {
     val pageGutter = 16.dp
+    /** The widest a page of rows grows on a wide window; past it the page stays centred, as a column of text does. */
+    val pageMaxWidth = 840.dp
     val rowGap = 2.dp
     val rowOuterCorner = 20.dp
     val outerCorner = 28.dp

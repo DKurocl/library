@@ -66,6 +66,9 @@ import ua.olex.library.windows.games.start
  * The games on this PC for the Windows pages: scans the stores, starts games and counts time played, and runs the
  * tools. Long work runs on [io] and reports in [work]; results and failures are said through [messages].
  */
+/** Wide art is kept this wide: sharp across a banner on a large window. */
+private const val HERO_WIDTH = 1920
+
 class WindowsDesk(
     private val folder: File,
     private val record: RecordAccess,
@@ -181,7 +184,11 @@ class WindowsDesk(
                         coverFor(game)?.let { art[game.key] = it }
                     }
                     val added = record.use { reconcile(this, found + file.manual, now()) { art[it.key] } }
-                    edit { it.copy(installed = found, scanned = now(), problems = problems) }
+                    // Wide art, once per game, kept wider than a cover.
+                    val heroes = found.filter { it.key !in file.heroes && it.hero != null }.mapNotNull { g ->
+                        picture(g.hero!!)?.let { bytes -> runCatching { covers.put(bytes, HERO_WIDTH) }.getOrNull()?.let { g.key to it } }
+                    }.toMap()
+                    edit { it.copy(installed = found, scanned = now(), problems = problems, heroes = it.heroes + heroes) }
                     Triple(found, problems, added)
                 }
             }
@@ -197,10 +204,12 @@ class WindowsDesk(
     }
 
     /** The cover for a game: the store's own art, else Steam's for the same title. Null when none can be had. */
+    private suspend fun picture(at: String): ByteArray? = runCatching {
+        if (at.startsWith("https://")) web.bytes(at) else File(at).takeIf { it.isFile }?.readBytes()
+    }.getOrNull()
+
     private suspend fun coverFor(game: Installed): String? {
-        val bytes = runCatching {
-            game.art?.let { a -> if (a.startsWith("https://")) web.bytes(a) else File(a).takeIf { it.isFile }?.readBytes() }
-        }.getOrNull() ?: runCatching {
+        val bytes = game.art?.let { picture(it) } ?: runCatching {
             Catalogues.forKind(Kind.GAME, web)?.search(game.title)?.firstOrNull { sameTitle(it.title, game.title) }?.coverUrl?.let { web.bytes(it) }
         }.getOrNull() ?: return null
         return runCatching { covers.put(bytes) }.getOrNull()
@@ -230,6 +239,8 @@ class WindowsDesk(
         runCatching { recordSession(record, game, session) }
         model.refresh()
     }
+
+    override fun hero(key: String): String? = file.heroes[key]
 
     override fun sessions(key: String): List<Session> = file.sessions.filter { it.key == key }
     override fun lastPlayed(key: String): Long? =

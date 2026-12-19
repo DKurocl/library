@@ -48,6 +48,8 @@ data class GameUpscalers(val key: String, val itemId: String?, val title: String
 interface DeskModel {
     /** Installed games by the record item they belong to. */
     val installed: Map<String, Installed>
+    /** The cover store's hash of a game's wide art, when there is some. */
+    fun hero(key: String): String?
     val running: Set<String>
     val scan: ScanStatus
     val catalog: UpscalerCatalog?

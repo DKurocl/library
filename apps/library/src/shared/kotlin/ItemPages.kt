@@ -75,7 +75,9 @@ internal fun ItemPage(item: Item, today: Day, model: RecordModel, messages: Mess
     var finishMenu by rememberSaveable(item.id) { mutableStateOf<String?>(null) }
     var menu by remember { mutableStateOf(false) }
     val finished = item.kind.label(ItemStatus.FINISHED)
-    PageScaffold(item.kind.label, back, overflow = { menu = true }, actions = {
+    val desk = LocalGameDesk.current
+    val game = item.kind == Kind.GAME && desk != null
+    PageScaffold(item.kind.label, back, overflow = { menu = true }, wide = game, actions = {
         Box {
             FamilyMenu(menu, { menu = false }, listOf("Delete")) {
                 menu = false
@@ -88,7 +90,14 @@ internal fun ItemPage(item: Item, today: Day, model: RecordModel, messages: Mess
     }) {
         val art = cover(item.cover)
         val line = item.progressLine()
-        CoverHeader(art.image, item.title, null, listOfNotNull(item.creator, item.year?.toString(), item.length?.lengthLabel()),
+        // The record's own groups: under the header on a phone, beside the game's tools on the PC.
+        val groups: @Composable () -> Unit = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ItemGroups(item, open, finishMenu, { finishMenu = it }, { dialog = it }, { done, change -> model.act(messages, done, change) })
+            }
+        }
+        if (game) desk!!.GameSection(item, open, groups)
+        else CoverHeader(art.image, item.title, null, listOfNotNull(item.creator, item.year?.toString(), item.length?.lengthLabel()),
             pending = art.pending, below = if (line == null) null else {
                 {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -97,36 +106,7 @@ internal fun ItemPage(item: Item, today: Day, model: RecordModel, messages: Mess
                     }
                 }
             })
-        if (item.kind == Kind.GAME) LocalGameDesk.current?.GameSection(item, open)
-        FamilyGroup(null, listOfNotNull<@Composable (RowPlace) -> Unit>(
-            { place -> FamilyRow(place, "Status", item.statusLabel) { open("item/${item.id}/status") } },
-            { place -> FamilyRow(place, "Rating", item.rating?.let { stars(it) } ?: "Not rated") { open("item/${item.id}/rating") } },
-            if (item.kind.progressUnits.isEmpty()) null
-            else { place -> FamilyRow(place, "Progress", item.progress?.describe() ?: "Not set") { dialog = "progress" } },
-            { place -> FamilyRow(place, "Started", item.started?.display() ?: "Not set") { dialog = "started" } },
-        ))
-        FamilyGroup("Finishes", item.finishes.reversed().map<_, @Composable (RowPlace) -> Unit> { finish ->
-            { place ->
-                Box {
-                    FamilyRow(place, finish.day.display(), null) { finishMenu = finish.id }
-                    FamilyMenu(finishMenu == finish.id, { finishMenu = null }, listOf("Change date", "Remove")) { choice ->
-                        finishMenu = null
-                        if (choice == 0) dialog = "finish:${finish.id}"
-                        else model.act(messages, "Finish removed") { removeFinish(finish.id) }
-                    }
-                }
-            }
-        } + { place ->
-            FamilyRow(place, "Add a finish", if (item.finishes.isEmpty()) "Mark it ${finished.lowercase()}" else "Count it again") { dialog = "finish" }
-        })
-        FamilyGroup("Details", listOfNotNull<@Composable (RowPlace) -> Unit>(
-            { place -> FamilyRow(place, "Title", item.title) { dialog = "title" } },
-            { place -> FamilyRow(place, item.kind.creatorLabel, item.creator ?: "Not set") { dialog = "creator" } },
-            { place -> FamilyRow(place, "Year", item.year?.toString() ?: "Not set") { dialog = "year" } },
-            if (lengthUnits(item.kind).isEmpty()) null
-            else { place -> FamilyRow(place, "Length", item.length?.lengthLabel() ?: "Not set") { dialog = "length" } },
-            { place -> FamilyRow(place, "Notes", item.notes.lineSequence().firstOrNull()?.takeIf { it.isNotBlank() } ?: "None") { dialog = "notes" } },
-        ))
+        if (!game) groups()
     }
     val close = { dialog = null }
     val shown = dialog
@@ -275,3 +255,39 @@ private fun LengthDialog(item: Item, onDismiss: () -> Unit, onSave: (Progress?) 
 }
 
 private fun hours(minutes: Int): String = if (minutes % 60 == 0) (minutes / 60).toString() else "%.1f".format(java.util.Locale.ROOT, minutes / 60.0)
+
+/** The record's groups of an item's page: status and rating, finishes, details. Dialogs open through [setDialog]. */
+@Composable
+private fun ItemGroups(item: Item, open: (String) -> Unit, finishMenu: String?, setFinishMenu: (String?) -> Unit, setDialog: (String) -> Unit,
+    act: (String?, Library.() -> Unit) -> Unit) {
+    val finished = item.kind.label(ItemStatus.FINISHED)
+    FamilyGroup(null, listOfNotNull<@Composable (RowPlace) -> Unit>(
+        { place -> FamilyRow(place, "Status", item.statusLabel) { open("item/${item.id}/status") } },
+        { place -> FamilyRow(place, "Rating", item.rating?.let { stars(it) } ?: "Not rated") { open("item/${item.id}/rating") } },
+        if (item.kind.progressUnits.isEmpty()) null
+        else { place -> FamilyRow(place, "Progress", item.progress?.describe() ?: "Not set") { setDialog("progress") } },
+        { place -> FamilyRow(place, "Started", item.started?.display() ?: "Not set") { setDialog("started") } },
+    ))
+    FamilyGroup("Finishes", item.finishes.reversed().map<_, @Composable (RowPlace) -> Unit> { finish ->
+        { place ->
+            Box {
+                FamilyRow(place, finish.day.display(), null) { setFinishMenu(finish.id) }
+                FamilyMenu(finishMenu == finish.id, { setFinishMenu(null) }, listOf("Change date", "Remove")) { choice ->
+                    setFinishMenu(null)
+                    if (choice == 0) setDialog("finish:${finish.id}")
+                    else act("Finish removed") { removeFinish(finish.id) }
+                }
+            }
+        }
+    } + { place ->
+        FamilyRow(place, "Add a finish", if (item.finishes.isEmpty()) "Mark it ${finished.lowercase()}" else "Count it again") { setDialog("finish") }
+    })
+    FamilyGroup("Details", listOfNotNull<@Composable (RowPlace) -> Unit>(
+        { place -> FamilyRow(place, "Title", item.title) { setDialog("title") } },
+        { place -> FamilyRow(place, item.kind.creatorLabel, item.creator ?: "Not set") { setDialog("creator") } },
+        { place -> FamilyRow(place, "Year", item.year?.toString() ?: "Not set") { setDialog("year") } },
+        if (lengthUnits(item.kind).isEmpty()) null
+        else { place -> FamilyRow(place, "Length", item.length?.lengthLabel() ?: "Not set") { setDialog("length") } },
+        { place -> FamilyRow(place, "Notes", item.notes.lineSequence().firstOrNull()?.takeIf { it.isNotBlank() } ?: "None") { setDialog("notes") } },
+    ))
+}

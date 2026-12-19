@@ -56,6 +56,8 @@ data class Installed(
     /** A picture for its cover: a local file path or an https URL. */
     val art: String? = null,
     val uninstall: Launch? = null,
+    /** Wide art for the head of its page, as [art]. */
+    val hero: String? = null,
     val page: String? = null,
 ) {
     /** The id this game has across scans and in the record's external ids. */
@@ -128,6 +130,7 @@ object SteamScanner : Scanner {
                 minutes = time?.first,
                 lastPlayed = (time?.second ?: app.text("LastPlayed")?.toLongOrNull()?.takeIf { it > 0 })?.times(1000),
                 art = art(root, id),
+                hero = art(root, id, "library_hero.jpg"),
                 uninstall = Launch.Link("steam://uninstall/$id"),
                 page = "https://store.steampowered.com/app/$id",
             )
@@ -139,12 +142,15 @@ object SteamScanner : Scanner {
             ?: machine.registry.values("HKLM\\SOFTWARE\\WOW6432Node\\Valve\\Steam")?.get("InstallPath"))
             ?.let { File(cleanPath(it)) }?.takeIf { it.isDirectory }
 
-    /** The cover Steam keeps for its own library (600x900), in the old flat layout or the newer per-app folders. */
-    private fun art(root: File, id: String): String {
+    /**
+     * A picture Steam keeps for its own library ([name]: the 600x900 cover, or the wide library_hero.jpg), in the old flat
+     * layout or the newer per-app folders, else Steam's public copy.
+     */
+    private fun art(root: File, id: String, name: String = "library_600x900.jpg"): String {
         val cache = File(root, "appcache\\librarycache")
-        File(cache, "${id}_library_600x900.jpg").orNull()?.let { return it.path }
-        File(cache, id).takeIf { it.isDirectory }?.walkTopDown()?.maxDepth(2)?.firstOrNull { it.name == "library_600x900.jpg" }?.let { return it.path }
-        return "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/$id/library_600x900.jpg"
+        File(cache, "${id}_$name").orNull()?.let { return it.path }
+        File(cache, id).takeIf { it.isDirectory }?.walkTopDown()?.maxDepth(2)?.firstOrNull { it.name == name }?.let { return it.path }
+        return "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/$id/$name"
     }
 
     /** Minutes played and last played (seconds) per app id, from the account that owns the installed games. */
@@ -167,6 +173,7 @@ object EpicScanner : Scanner {
         val manifests = File(data, "Manifests").listFiles { f -> f.name.endsWith(".item") }.orEmpty()
         if (manifests.isEmpty()) return emptyList()
         val art = covers(File(data, "Catalog\\catcache.bin"))
+        val wide = covers(File(data, "Catalog\\catcache.bin"), WIDE)
         return manifests.mapNotNull { file ->
             val m = runCatching { json.parseToJsonElement(file.readText()).jsonObject }.getOrNull() ?: return@mapNotNull null
             if ((m["bIsIncompleteInstall"]?.jsonPrimitive?.booleanOrNull) == true) return@mapNotNull null
@@ -182,20 +189,24 @@ object EpicScanner : Scanner {
                 Store.EPIC, app, m.str("DisplayName") ?: app, folder,
                 Launch.Link("com.epicgames.launcher://apps/$ns%3A$item%3A$app?action=launch&silent=true"),
                 art = art[item],
+                hero = wide[item],
                 uninstall = Launch.Link("com.epicgames.launcher://apps/$ns%3A$item%3A$app?action=uninstall"),
                 page = "com.epicgames.launcher://store/p/$app",
             )
         }
     }
 
-    /** Catalogue item id to its tall cover URL. The cache is base64 JSON. */
-    internal fun covers(file: File): Map<String, String> = runCatching {
+    private val TALL = listOf("DieselGameBoxTall", "OfferImageTall", "DieselGameBox", "Thumbnail")
+    private val WIDE = listOf("DieselGameBox", "OfferImageWide", "DieselStoreFrontWide")
+
+    /** Catalogue item id to the URL of its first picture of [types] (tall covers by default). The cache is base64 JSON. */
+    internal fun covers(file: File, types: List<String> = TALL): Map<String, String> = runCatching {
         val text = String(Base64.getMimeDecoder().decode(file.readBytes()), Charsets.UTF_8)
         json.parseToJsonElement(text).jsonArray.mapNotNull { e ->
             val o = e.jsonObject
             val id = o.str("id") ?: return@mapNotNull null
             val images = (o["keyImages"] as? JsonArray)?.map { it.jsonObject }.orEmpty()
-            val url = listOf("DieselGameBoxTall", "OfferImageTall", "DieselGameBox", "Thumbnail").firstNotNullOfOrNull { type ->
+            val url = types.firstNotNullOfOrNull { type ->
                 images.firstOrNull { it.str("type") == type }?.str("url")
             } ?: return@mapNotNull null
             id to url

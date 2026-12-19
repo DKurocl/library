@@ -68,8 +68,9 @@ Not used: large titles under the bar, centred titles, bare back arrows, differen
   sparkle fills the pill's shape; no grey underlay; pills never slide; interruptible.
   The harness draws every 16 ms. For the observed start and shape differences, see google-motion.md section 8.
 - **Rail** (`FamilyNavRail`) in a window 840 dp or wider (the PC, a tablet, a phone on its side): the same tabs, pills,
-  icons and labels stacked at the top of a 96 dp column on the page tone, with two panes beside it (the tab's page, at
-  most 560 dp, and the page of what was opened, or an empty state). A narrower window keeps the bottom bar.
+  icons and labels stacked at the top of a 96 dp column on the page tone, with one page at a time beside it across the
+  window. A page of rows stops at 840 dp (`UiTokens.pageMaxWidth`), centred; a grid of covers or a page that lays
+  itself out for the width (`PageScaffold(wide = true)`) takes it all. A narrower window keeps the bottom bar.
 - **Back** without a gesture of its own (`FamilyBack`): the system's Back on the phone; Esc or the mouse's back button
   on the PC.
 - **Tab icons** (`MorphSymbol`): the fill changes at once (one frame) both ways. Only an icon whose object acts then makes
@@ -93,11 +94,14 @@ Not used: large titles under the bar, centred titles, bare back arrows, differen
 ## 7. Lists, shelves, players
 
 - Cover radius 16 dp. A song row: 52 dp cover, title (titleSmall), artist (bodySmall, grey), more button.
-- A shelf shows about **2.4 cards** (the next one peeks): card width = (width - 16 - 12) / 2.4, 12 dp apart.
+- A shelf shows about **2.4 cards** (the next one peeks): card width = (width - 16 - 12) / 2.4, at most 184 dp (`ShelfCardMax`, so a wide window shows more cards, not bigger ones), 12 dp apart.
 - A section header: title with a chevron; tapping it opens the full list.
 - Covers in the kit (`Covers.kt`): `CoverArt` (2:3, cropped, 16 dp; with no picture the control tone with the kind
   and the title), `CoverCard` (cover, two-line title, grey line, optional `FlatProgress`), `Shelf` with `ShelfTitle`,
-  `CoverGrid` (columns at least 104 dp, 12 dp apart), `CoverHeader` (a page's 128 dp cover beside its title) and
+  `CoverGrid` (columns at least 104 dp, 12 dp apart), `CoverHeader` (a page's 128 dp cover beside its title),
+  `BannerHeader` (a wide window's head of a page: wide art, or the cover blurred, under a dark scrim, with cover and
+  title in white; 0.3 of the width, 200 to 440 dp), `TileGrid` (a few actions as cards, two or four to a row, with
+  `StatGrid`'s corners; a tile worth a look takes the secondary container) and
   `Modifier.bleed` for a row that runs past the page gutter. Covers keep their own colours; the UI never takes
   colour from them.
 - A card or tile under the finger dips in fast and returns with one soft, small overshoot (`cardPress`).

@@ -2,6 +2,19 @@ package ua.olex.library.windows
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.Alignment
+import ua.olex.family.BannerHeader
+import ua.olex.family.ShelfTitle
+import ua.olex.family.Tile
+import ua.olex.family.TileGrid
+import ua.olex.library.cover
+import ua.olex.library.core.ProgressUnit
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +48,7 @@ import ua.olex.family.SwitchRow
 import ua.olex.library.GameDesk
 import ua.olex.library.ago
 import ua.olex.library.core.Item
+import ua.olex.library.core.statusLabel
 import ua.olex.library.windows.games.GraphicsApi
 import ua.olex.library.windows.games.Installed
 import ua.olex.library.windows.games.OptiScaler
@@ -77,7 +91,7 @@ class Desk(private val model: DeskModel, private val now: () -> Long = System::c
 
     override fun line(item: Item): String? {
         val game = model.installed[item.id] ?: return null
-        return if (game.key in model.running) "running now" else game.store.label
+        return if (game.key in model.running) "Running now" else "${item.statusLabel} · ${game.store.label}"
     }
 
     // Pages under a game: "upscalers", "upscalers/<n>", "reshade", "reshade/api", "optiscaler", "optiscaler/proxy",
@@ -87,45 +101,102 @@ class Desk(private val model: DeskModel, private val now: () -> Long = System::c
 
     override fun ownsPage(route: String): Boolean = route == "games/upscalers" || route == "games/stores"
 
+    /** A small grey label over a value, as a launcher lists a game's facts beside Play. */
     @Composable
-    override fun GameSection(item: Item, open: (String) -> Unit) {
+    private fun Fact(label: String, value: String) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value, style = MaterialTheme.typography.titleMedium)
+        }
+    }
+
+    /**
+     * The body under the banner: [main] (tools, this PC) and [side] (the record's groups) side by side on a wide window, as a
+     * launcher keeps a game's details in a column on the right; one under the other when narrow.
+     */
+    @Composable
+    private fun Columns(main: @Composable () -> Unit, side: @Composable () -> Unit) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val width = maxWidth
+            if (width >= 960.dp) Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) { main() }
+                Column(Modifier.width((width * .34f).coerceIn(340.dp, 460.dp)), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ShelfTitle("In your record")
+                    side()
+                }
+            } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { main(); side() }
+        }
+    }
+
+    /** The main button and the facts beside it; they wrap under it in a narrow pane. */
+    @OptIn(ExperimentalLayoutApi::class)
+    @Composable
+    private fun PlayBar(button: @Composable () -> Unit, facts: List<Pair<String, String>>) {
+        FlowRow(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(32.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+            button()
+            facts.forEach { (label, value) -> Fact(label, value) }
+        }
+    }
+
+    @Composable
+    override fun GameSection(item: Item, open: (String) -> Unit, record: @Composable () -> Unit) {
         val game = model.installed[item.id]
+        val art = cover(item.cover)
+        val backdrop = cover(game?.let { model.hero(it.key) })
+        BannerHeader(backdrop.image, art.image, item.title, listOfNotNull(item.creator, item.year?.toString()),
+            Modifier.testTag("banner"), pending = art.pending)
+        val minutes = item.progress?.takeIf { it.unit == ProgressUnit.MINUTES }?.amount
+        val played = minutes?.takeIf { it > 0 }?.let(::playedText) ?: "None yet"
         if (game == null) {
             val steam = item.externalIds[Store.STEAM.key]
-            FamilyGroup("On this PC", listOfNotNull<Line>(
-                if (steam != null) { p -> FamilyRow(p, "Install from Steam", "Not installed on this PC", leading = { Lead(Glyph.DOWNLOAD) }) { model.installFromStore(Store.STEAM, steam) } } else null,
-                { p -> FamilyRow(p, "Start it from this PC", "Pick the game's program", leading = { Lead(Glyph.FOLDER_OPEN) }) { model.addByHand(item.id) } },
-            ))
+            PlayBar({
+                if (steam != null) FamilyButton("Install from Steam", { model.installFromStore(Store.STEAM, steam) }, Modifier.widthIn(min = 176.dp),
+                    kind = ButtonKind.PRIMARY, glyph = Glyph.DOWNLOAD)
+                else FamilyButton("Start it from this PC", { model.addByHand(item.id) }, Modifier.widthIn(min = 176.dp),
+                    kind = ButtonKind.PRIMARY, glyph = Glyph.FOLDER_OPEN)
+            }, listOf("Time played" to played, "On this PC" to "Not installed"))
+            Columns({
+                if (steam != null) FamilyGroup(null, listOf<Line>(
+                    { p -> FamilyRow(p, "Start it from this PC", "Pick the game's program", leading = { Lead(Glyph.FOLDER_OPEN) }) { model.addByHand(item.id) } },
+                ))
+            }, record)
             return
         }
         LaunchedEffect(game.key) { model.loadTools(game.key) }
         val playing = game.key in model.running
         val last = model.lastPlayed(game.key)
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            FamilyButton(if (playing) "Running now" else "Play", { model.play(game) }, Modifier.fillMaxWidth().testTag("play"),
+        PlayBar({
+            FamilyButton(if (playing) "Running now" else "Play", { model.play(game) }, Modifier.widthIn(min = 176.dp).testTag("play"),
                 kind = ButtonKind.PRIMARY, glyph = Glyph.PLAY_ARROW, enabled = !playing)
-            Small(listOfNotNull("From ${game.store.label}", last?.let { "last played ${ago(it, now())}" }).joinToString(" · "))
-        }
+        }, listOf("Time played" to played, "Last played" to (last?.let { ago(it, now()) } ?: "Never"), "Store" to game.store.label))
         WorkCard(model.work[game.key])
         val tools = model.tools(game.key)
-        FamilyGroup("Tools", listOf<Line>(
-            { p -> FamilyRow(p, "Upscalers", upscalerSummary(tools), leading = { Lead(Glyph.AUTO_AWESOME) }) { open("item/${item.id}/upscalers") } },
-            { p -> FamilyRow(p, "Frame generation", tools?.opti?.let { "OptiScaler ${it.version} in the game" } ?: "Add it with OptiScaler", leading = { Lead(Glyph.SPEED) }) { open("item/${item.id}/optiscaler") } },
-            { p -> FamilyRow(p, "ReShade", tools?.reshade?.let { r -> listOfNotNull("ReShade", r.version?.let(Versions::short), "in the game").joinToString(" ") } ?: "Not in this game", leading = { Lead(Glyph.PALETTE) }) { open("item/${item.id}/reshade") } },
-            { p -> FamilyRow(p, "Mods", tools?.mods?.let { m -> if (m.isEmpty()) "None yet" else "${m.count { it.on }} of ${m.size} on" } ?: "None yet", leading = { Lead(Glyph.WIDGETS) }) { open("item/${item.id}/mods") } },
-        ))
+        val base = "item/${item.id}"
         var confirm by rememberSaveable(game.key) { mutableStateOf(false) }
         val manual = game.store == Store.MANUAL
+        Columns({
+        ShelfTitle("Tools")
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            TileGrid(listOf(
+                Tile(Glyph.AUTO_AWESOME, "Upscalers", upscalerSummary(tools), highlighted = tools?.upscalers?.any(::isOld) == true) { open("$base/upscalers") },
+                Tile(Glyph.SPEED, "Frame generation", tools?.opti?.let { "OptiScaler ${it.version}" } ?: "Add it with OptiScaler") { open("$base/optiscaler") },
+                Tile(Glyph.PALETTE, "ReShade", tools?.reshade?.let { r -> listOfNotNull("ReShade", r.version?.let(Versions::short)).joinToString(" ") } ?: "Not in this game",
+                    highlighted = tools?.reshade?.version?.let { v -> model.reshadeNewest?.let { Versions.compare(v, it) < 0 } } == true) { open("$base/reshade") },
+                Tile(Glyph.WIDGETS, "Mods", tools?.mods?.let { m -> if (m.isEmpty()) "None yet" else "${m.count { it.on }} of ${m.size} on" } ?: "None yet") { open("$base/mods") },
+            ), columns = if (maxWidth >= 600.dp) 4 else 2)
+        }
         FamilyGroup("On this PC", listOfNotNull<Line>(
-            { p -> FamilyRow(p, "Store", game.store.label, leading = { Lead(Glyph.APPS) }, onClick = game.page?.let { { model.openPage(game) } }) },
             game.folder?.let { f -> { p -> FamilyRow(p, "Folder", f, leading = { Lead(Glyph.FOLDER) }) { model.openFolder(f) } } },
             { p -> FamilyRow(p, "Program", tools?.exe?.let { (if (tools.exeGuessed) "Found: " else "") + it.name } ?: "Pick it", leading = { Lead(Glyph.DESCRIPTION) }) { model.pickExe(game) } },
-            { p -> FamilyRow(p, "Sessions", model.sessions(game.key).let { s -> if (s.isEmpty()) "None counted here yet" else "${count(s.size, "session")}, ${playedText(s.sumOf { it.minutes })} here" }, leading = { Lead(Glyph.HISTORY) }) { open("item/${item.id}/sessions") } },
+            { p -> FamilyRow(p, "Sessions", model.sessions(game.key).let { s -> if (s.isEmpty()) "None counted here yet" else "${count(s.size, "session")}, ${playedText(s.sumOf { it.minutes })} here" }, leading = { Lead(Glyph.HISTORY) }) { open("$base/sessions") } },
+            game.page?.let { { p -> FamilyRow(p, "Store page", game.store.label, leading = { Lead(Glyph.APPS) }) { model.openPage(game) } } },
             if (game.uninstall != null || manual) { p ->
                 FamilyRow(p, if (manual) "Stop starting it from this PC" else "Uninstall", if (manual) null else "Opens ${game.store.label}",
                     danger = true, leading = { Lead(Glyph.DELETE) }) { confirm = true }
             } else null,
         ))
+        }, record)
         if (confirm) FamilyDialog(if (manual) "Stop starting ${game.title} here?" else "Uninstall ${game.title}?", { confirm = false },
             confirmButton = { FamilyButton(if (manual) "Stop" else "Uninstall", { confirm = false; model.uninstall(game) }, kind = ButtonKind.TEXT) },
             dismissButton = { FamilyButton("Cancel", { confirm = false }, kind = ButtonKind.TEXT) }) {
@@ -136,8 +207,9 @@ class Desk(private val model: DeskModel, private val now: () -> Long = System::c
     private fun upscalerSummary(tools: GameTools?): String {
         val files = tools?.upscalers ?: return "Looking"
         if (files.isEmpty()) return "None in this game"
-        return files.distinctBy { it.kind }.joinToString(", ") { f -> "${f.kind.short} ${f.version?.let(Versions::short) ?: "?"}" } +
-            if (files.any(::isOld)) ". Newer ones are out" else ""
+        val kinds = files.distinctBy { it.kind }
+        val first = kinds.first().let { f -> "${f.kind.short} ${f.version?.let(Versions::short) ?: "?"}" }
+        return first + (if (kinds.size > 1) " and ${kinds.size - 1} more" else "") + if (files.any(::isOld)) ". Newer out" else ""
     }
 
     private fun isOld(f: UpscalerFile): Boolean {

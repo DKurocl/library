@@ -25,7 +25,8 @@ dependencies {
     testImplementation(compose.desktop.uiTestJUnit4)
 }
 // The same run number as the APK; an MSI version needs three parts, the last at most 65535.
-val code = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt().also { require(it in 1..65535) }
+// A build installed by hand on the owner's PC sets LIBRARY_BUILD one higher each time, so Windows installs it over the last.
+val code = (System.getenv("LIBRARY_BUILD") ?: System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt().also { require(it in 1..65535) }
 compose.desktop {
     application {
         mainClass = "ua.olex.library.windows.MainKt"

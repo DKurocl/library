@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
@@ -30,7 +31,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
@@ -50,6 +54,9 @@ const val COVER_RATIO: Float = 2f / 3f
 
 /** Room between cards on a shelf and in a grid (FAMILY-STYLE section 7). */
 val CardGap: Dp = 12.dp
+
+/** The widest a [Shelf]'s card grows on a wide window. */
+val ShelfCardMax: Dp = 184.dp
 
 /**
  * A cover in its slot, cropped to fill it, in its own colours. Without art the slot is the control tone with the title set in it
@@ -121,7 +128,8 @@ fun <T> Shelf(title: String, items: List<T>, key: (T) -> Any, modifier: Modifier
         ShelfTitle(title, onMore)
         BoxWithConstraints(Modifier.fillMaxWidth().bleed()) {
             val gutter = UiTokens.pageGutter
-            val width = (maxWidth - gutter - CardGap) / 2.4f
+            // About 2.4 cards on a phone; on a wide window the cards stop growing and more of them show.
+            val width = ((maxWidth - gutter - CardGap) / 2.4f).coerceAtMost(ShelfCardMax)
             LazyRow(state = state, contentPadding = PaddingValues(horizontal = gutter), horizontalArrangement = Arrangement.spacedBy(CardGap)) {
                 items(items, key = key) { card(it, Modifier.width(width)) }
             }
@@ -178,5 +186,42 @@ fun CoverHeader(image: ImageBitmap?, title: String, overline: String?, lines: Li
             }
         }
         below?.invoke()
+    }
+}
+
+/**
+ * The head of a page about one thing on a wide window, as a launcher heads a game: [backdrop] (wide art) fills a card with the
+ * 28 dp corner and darkens towards the bottom; with no backdrop the [cover] fills it, blurred. The cover, the [title] and a few
+ * [lines] sit on it at the bottom in white, so they read the same in light and dark. With no picture at all it is the
+ * control tone with the page's own ink. Its height follows its width: 0.3 of it, 200 to 440 dp, taller for large text.
+ */
+@Composable
+fun BannerHeader(backdrop: ImageBitmap?, cover: ImageBitmap?, title: String, lines: List<String>, modifier: Modifier = Modifier,
+    pending: Boolean = false) {
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val height = (maxWidth * 0.3f).coerceIn(200.dp, 440.dp)
+        val art = backdrop ?: cover
+        val ink = if (art != null) Color.White else MaterialTheme.colorScheme.onSurface
+        val soft = if (art != null) Color.White.copy(alpha = .82f) else MaterialTheme.colorScheme.onSurfaceVariant
+        // Large text makes it taller rather than cutting the lines off.
+        Box(Modifier.fillMaxWidth().heightIn(min = height).clip(RoundedCornerShape(UiTokens.outerCorner)).background(Surfaces.control),
+            contentAlignment = Alignment.BottomStart) {
+            if (art != null) {
+                Image(art, contentDescription = null, contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize().then(if (backdrop == null) Modifier.blur(40.dp) else Modifier))
+                // A scrim under the words: clear at the top, dark where the title sits.
+                Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Color.Black.copy(alpha = if (backdrop == null) .25f else 0f),
+                    .4f to Color.Black.copy(alpha = .2f), 1f to Color.Black.copy(alpha = .8f))))
+            }
+            Row(Modifier.fillMaxWidth().padding(20.dp), horizontalArrangement = Arrangement.spacedBy(20.dp),
+                verticalAlignment = Alignment.Bottom) {
+                CoverArt(cover, title, Modifier.width((height * .45f).coerceAtMost(160.dp)), pending = pending)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(title, style = if (height >= 320.dp) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineMedium, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { heading() })
+                    lines.forEach { Text(it, style = MaterialTheme.typography.bodyLarge, color = soft, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                }
+            }
+        }
     }
 }

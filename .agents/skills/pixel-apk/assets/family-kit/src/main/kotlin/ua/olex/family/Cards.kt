@@ -86,3 +86,56 @@ fun StatGrid(facts: List<Pair<String, String>>, modifier: Modifier = Modifier, a
 @Composable
 fun StatGrid(vararg facts: Pair<String, String>, modifier: Modifier = Modifier, alert: String? = null, rolling: Boolean = false) =
     StatGrid(facts.toList(), modifier, alert, rolling)
+
+/** One action in a [TileGrid]: an icon, a title and a line saying its state. [highlighted] takes the container tone, for a tile worth a look (an update is out). */
+class Tile(val glyph: Glyph, val title: String, val summary: String?, val highlighted: Boolean = false, val onClick: () -> Unit)
+
+/**
+ * Actions that each open a page of their own, as cards in [columns] columns, 2 dp apart like rows, with the corners of [StatGrid]:
+ * 28 dp where the grid meets the page, 4 dp between tiles. For the few tools of one thing (a game's upscalers, mods), where
+ * rows would leave a wide window empty. Tiles of a row share one height.
+ */
+@Composable
+fun TileGrid(tiles: List<Tile>, modifier: Modifier = Modifier, columns: Int = 2) {
+    if (tiles.isEmpty()) return
+    val gap = UiTokens.rowGap
+    val rows = tiles.chunked(columns)
+    val cs = MaterialTheme.colorScheme
+    val ripple = androidx.compose.material3.RippleConfiguration(color = cs.onSurface,
+        rippleAlpha = androidx.compose.material.ripple.RippleAlpha(draggedAlpha = .16f, focusedAlpha = .1f, hoveredAlpha = .08f,
+            pressedAlpha = if (LocalFamilyDark.current) .12f else .21f))
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalRippleConfiguration provides ripple) {
+        Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap)) {
+            rows.forEachIndexed { r, row ->
+                Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    row.forEachIndexed { c, tile ->
+                        fun corner(round: Boolean) = if (round) UiTokens.outerCorner else UiTokens.innerCorner
+                        val last = r == rows.lastIndex
+                        // A tile is the grid's corner where nothing lies beyond it; the one above a short last row's gap too.
+                        val endBelow = last || (r == rows.lastIndex - 1 && c >= rows.last().size)
+                        val shape = RoundedCornerShape(
+                            topStart = corner(r == 0 && c == 0),
+                            topEnd = corner(r == 0 && c == row.lastIndex),
+                            bottomEnd = corner(endBelow && c == row.lastIndex),
+                            bottomStart = corner(last && c == 0),
+                        )
+                        Surface(onClick = tile.onClick, shape = shape, color = if (tile.highlighted) cs.secondaryContainer else Surfaces.card,
+                            modifier = Modifier.weight(1f).fillMaxSize()) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Symbol(tile.glyph, size = 24.dp, color = if (tile.highlighted) cs.onSecondaryContainer else cs.primary)
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(tile.title, style = MaterialTheme.typography.titleMedium, color = if (tile.highlighted) cs.onSecondaryContainer else cs.onSurface)
+                                    if (tile.summary != null) Text(tile.summary, style = MaterialTheme.typography.bodyMedium,
+                                        color = if (tile.highlighted) cs.onSecondaryContainer else cs.onSurfaceVariant, maxLines = 3,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                }
+                            }
+                        }
+                    }
+                    // A short last row keeps the tiles their width.
+                    repeat(columns - row.size) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+}

@@ -117,10 +117,14 @@ the Steam client. Add to Steam stays a small tool (section 4).
 - **Starts them** through the store's own link (for example `steam://rungameid/<id>`) or the exe, and
   counts time played from the game's processes (those running from its install folder). Sessions are
   kept, so time played per day, per game and per year is shown.
-- **Library view**: a grid of covers (Steam's public artwork, or SteamGridDB with the owner's key),
-  and a list; filters for installed, store, status; sort by last played, title, time played.
-- **Game page**: Play, time played, last played, status and rating (shared with the phone),
-  install folder, saves folder, store page, uninstall (opens the store's own uninstaller).
+- **Library view**: the app opens on it: a grid of covers across the whole window (Steam's public artwork, or
+  SteamGridDB with the owner's key), and a list; filters for installed, store, status; sort by last played, title,
+  time played. Opening a game replaces the covers with its page across the window; Back returns (decided 2026-12-19
+  by the owner, as Steam's library works).
+- **Game page**: a banner of the game's wide art (the store's, or its cover blurred) with cover and title; Play with
+  time played, last played and the store beside it; the tools as tiles; this PC (folder, program, sessions, store
+  page, uninstall, which opens the store's own uninstaller); and status, rating, finishes and details (shared with
+  the phone) in a column on the right.
 - Starting a game the first time sets it to Playing (setting, on by default). Completed is set by hand.
 - Runs from the tray: recent games one click away; closes to the tray; starts with Windows (setting).
 
@@ -192,7 +196,7 @@ the browser) is decided in M6 against recorded responses, before any client is w
   for Add, ChoicePage, empty states, haptics, splash). Every screen is in `GalleryTest`.
 - Windows: the same kit on Compose for Desktop: the same type, colours (Material You roles from a seed;
   Windows accent as the seed), shapes, motion and components, laid out for a window: a navigation
-  rail instead of the bottom bar, two panes (list and item) when the window is wide. Light and dark
+  rail instead of the bottom bar and one page at a time across the window. Light and dark
   follow Windows. Every Windows screen is in the desktop gallery test.
 - Covers keep their own colours; nothing is recoloured from artwork.
 

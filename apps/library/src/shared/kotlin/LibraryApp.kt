@@ -151,7 +151,7 @@ internal fun LibraryApp(
             }
         }
         PageScaffold(
-            tab.nav.label, null, scroll = false, fab = fab,
+            tab.nav.label, null, scroll = false, fab = fab, wide = tab != Tab.SETTINGS,
             actions = {
                 if (tab == Tab.LIBRARY) {
                     HeaderAction(if (grid) Glyph.VIEW_LIST else Glyph.GRID_VIEW, if (grid) "Show as a list" else "Show as a grid", { grid = !grid })
@@ -258,26 +258,19 @@ internal fun LibraryApp(
             PageHost(route, ::parent, ::depth, { route = parent(route) }) { shown -> if (shown == null) tabPage(true) else routePage(shown) }
             if (route != null) Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding()) { MessageHost(messages) }
         } else Row(Modifier.fillMaxSize().background(Surfaces.page)) {
-            // A wide window: the rail, the tab's page, and the page of what was opened beside it.
+            // A wide window, as a launcher: the rail, and one page at a time across the rest. The library's covers fill it;
+            // what is opened from them takes the whole window, and Back returns to the covers (decided 2026-12-19 by the owner).
             FamilyNavRail(Tab.entries.map { it.nav }, tab.ordinal, { tab = Tab.entries[it] })
-            val listWidth = ((width - RAIL) * .5f).coerceIn(LIST_MIN, LIST_MAX)
-            Box(Modifier.width(listWidth).fillMaxHeight()) { tabPage(false) }
-            Box(Modifier.weight(1f).fillMaxHeight().testTag("detail-pane")) {
-                PageHost(route, ::parent, ::depth, { route = parent(route) }) { shown ->
-                    if (shown == null) PageScaffold("", null) {
-                        EmptyState(Glyph.BOOKMARK, "Nothing open", "Pick something on the left to see it here.")
-                    } else routePage(shown)
-                }
+            Box(Modifier.weight(1f).fillMaxHeight()) {
+                PageHost(route, ::parent, ::depth, { route = parent(route) }) { shown -> if (shown == null) tabPage(false) else routePage(shown) }
+                if (route != null) Box(Modifier.align(Alignment.BottomCenter)) { MessageHost(messages) }
             }
         }
     }
 }
 
-/** From this width the app shows two panes: a rail, the tab's page and what was opened. */
+/** From this width the app shows the rail instead of the bar at the bottom. */
 private val TWO_PANES = 840.dp
-private val RAIL = 96.dp
-private val LIST_MIN = 360.dp
-private val LIST_MAX = 560.dp
 
 private class Notice(val text: String, val action: String, val onAction: () -> Unit)
 
@@ -363,8 +356,9 @@ private fun LibraryList(shown: List<Item>, nothingYet: Boolean, grid: Boolean, o
         grid -> {
             val state = rememberLazyGridState()
             KeepNewTopInView(shown, { state.firstVisibleItemIndex }) { state.scrollToItem(0) }
-            CoverGrid(shown, { it.id }, Modifier.fillMaxSize().testTag("library-grid"), state = state) { item ->
-                ItemCard(item, desk?.line(item)?.let { "${item.statusLabel} · $it" } ?: listOfNotNull(item.statusLabel, item.year?.toString()).joinToString(" · "), open)
+            // The PC's window has room for covers a launcher's size.
+            CoverGrid(shown, { it.id }, Modifier.fillMaxSize().testTag("library-grid"), minWidth = if (desk != null) 160.dp else 104.dp, state = state) { item ->
+                ItemCard(item, desk?.line(item) ?: listOfNotNull(item.statusLabel, item.year?.toString()).joinToString(" · "), open)
             }
         }
         else -> {

@@ -43,6 +43,8 @@ data class GamesFile(
     val startSetsPlaying: Boolean = true,
     /** Added games to Steam as shortcuts, by key, with the shortcut's app id. */
     val inSteam: Map<String, Long> = emptyMap(),
+    /** Wide art for each game's page, by key: the hash in the cover store. */
+    val heroes: Map<String, String> = emptyMap(),
 )
 
 /** What a scan did. */
