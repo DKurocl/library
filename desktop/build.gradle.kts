@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.compose)
     alias(libs.plugins.jetbrains.compose)
+    alias(libs.plugins.kotlin.serialization)
 }
 // The Library screens are the phone's own (apps/library/src/shared), built here on the kit's PC side.
 sourceSets {
@@ -18,6 +19,8 @@ dependencies {
     // The pairing QR code, and the PC's name on the home network so the phone finds it when its address changes.
     implementation(libs.zxing)
     implementation(libs.desktop.jmdns)
+    // The games found on this PC, their tools' state and the upscaler versions list are kept as JSON.
+    implementation(libs.serialization.json)
     testImplementation(kotlin("test"))
     testImplementation(compose.desktop.uiTestJUnit4)
 }
