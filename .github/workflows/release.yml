@@ -1,4 +1,4 @@
-name: Library and PC build
+name: Library build
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: "Publish library-v and pc-v after looking at both galleries for this exact commit"
+        description: "Publish library-v after looking at both galleries for this exact commit"
         type: boolean
         default: false
 
@@ -80,7 +80,7 @@ jobs:
 
   sign:
     needs: library
-    if: github.repository == 'DKurocl/pc' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.repository == 'DKurocl/library' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -125,7 +125,7 @@ jobs:
           path: signed/library-*.apk
           if-no-files-found: error
 
-  pc:
+  windows:
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
@@ -137,49 +137,49 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
-      # :core also targets Android, so Gradle needs the SDK to configure it even for the PC.
+      # :core also targets Android, so Gradle needs the SDK to configure it even for Windows.
       - uses: android-actions/setup-android@v3
         with:
           packages: "platforms;android-37.1"
       - name: Test and package the MSI
         run: ./gradlew :core:jvmTest :desktop:test :desktop:packageMsi
-      # The PC's design gate: every screen in the window, light, dark and at 200 % text, as one sheet.
-      - name: Assemble the PC design gallery
+      # The Windows design gate: every screen in the window, light, dark and at 200 % text, as one sheet.
+      - name: Assemble the Windows design gallery
         shell: pwsh
         run: |
           python -m pip install --quiet Pillow numpy
-          python .agents/skills/pixel-apk/scripts/gallery_sheet.py desktop/build/reports/ui-previews desktop/build/reports/pc-gallery.png
-      - name: Install the MSI and start PC (smoke test)
+          python .agents/skills/pixel-apk/scripts/gallery_sheet.py desktop/build/reports/ui-previews desktop/build/reports/windows-gallery.png
+      - name: Install the MSI and start Library (smoke test)
         shell: pwsh
         run: |
           $msi = Get-ChildItem desktop/build/compose/binaries/main/msi/*.msi | Select-Object -First 1
           $log = Join-Path $env:RUNNER_TEMP 'msi.log'
           $p = Start-Process msiexec.exe -ArgumentList '/i', "`"$($msi.FullName)`"", '/qn', '/l*v', "`"$log`"" -Wait -PassThru
           if ($p.ExitCode -ne 0) { Get-Content $log -Tail 40; throw "msiexec exit $($p.ExitCode)" }
-          $exe = Get-ChildItem "$env:LOCALAPPDATA", "$env:ProgramFiles" -Recurse -Filter PC.exe -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $exe) { throw 'PC.exe not found after install' }
-          & ./scripts/smoke-pc.ps1 $exe.FullName
+          $exe = Get-ChildItem "$env:LOCALAPPDATA", "$env:ProgramFiles" -Recurse -Filter Library.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { throw 'Library.exe not found after install' }
+          & ./scripts/smoke-windows.ps1 $exe.FullName
           # Sync's own check in the installed runtime: certificate, TLS with EC keys, the HTTP server, a loopback pairing.
           $check = Start-Process $exe.FullName -ArgumentList '--check-sync' -Wait -PassThru
-          if ($check.ExitCode -ne 0) { throw "The installed PC failed its sync check (exit $($check.ExitCode))" }
-          New-Item -ItemType Directory -Force pc-out | Out-Null
-          Copy-Item $msi.FullName "pc-out/pc-v$env:GITHUB_RUN_NUMBER.msi"
+          if ($check.ExitCode -ne 0) { throw "The installed Library failed its sync check (exit $($check.ExitCode))" }
+          New-Item -ItemType Directory -Force windows-out | Out-Null
+          Copy-Item $msi.FullName "windows-out/library-windows-v$env:GITHUB_RUN_NUMBER.msi"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pc-checks
+          name: windows-checks
           path: |
             desktop/build/reports/
             core/build/reports/tests/
       - uses: actions/upload-artifact@v4
         with:
-          name: pc-msi
-          path: pc-out/pc-v*.msi
+          name: library-windows-msi
+          path: windows-out/library-windows-v*.msi
           if-no-files-found: error
 
   release:
-    needs: [sign, pc]
-    if: github.repository == 'DKurocl/pc' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish
+    needs: [sign, windows]
+    if: github.repository == 'DKurocl/library' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -187,10 +187,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: library-signed
-      - uses: actions/download-artifact@v4
-        with:
-          name: pc-msi
-      - name: Publish library-v and pc-v
+      - name: Publish library-v
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -199,6 +196,3 @@ jobs:
           sha256sum "library-v$n.apk" > SHA256SUMS-library
           gh release create "library-v$n" "library-v$n.apk" SHA256SUMS-library --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "library-v$n" --notes "Signed with the owner key. Install or update through Obtainium (filter ^library-)."
-          sha256sum "pc-v$n.msi" > SHA256SUMS-pc
-          gh release create "pc-v$n" "pc-v$n.msi" SHA256SUMS-pc --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "pc-v$n" --notes "Windows 11 x64 installer. Not code-signed: SmartScreen asks once."

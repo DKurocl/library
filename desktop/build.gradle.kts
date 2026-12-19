@@ -1,6 +1,6 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
-// PC: the record, the launcher and the tools on Windows 11 (SPEC.md). Packaged as an MSI with jpackage.
+// Library for Windows 11: the record and the game library and launcher (SPEC.md). Packaged as an MSI with jpackage.
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.compose)
@@ -25,23 +25,23 @@ dependencies {
 val code = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt().also { require(it in 1..65535) }
 compose.desktop {
     application {
-        mainClass = "ua.olex.pc.MainKt"
+        mainClass = "ua.olex.library.windows.MainKt"
         nativeDistributions {
             targetFormats(TargetFormat.Msi)
             // From :desktop:suggestRuntimeModules; without them the packaged app starts with no window. jdk.crypto.ec is
             // loaded as a security provider, so jdeps does not see it: the PC's certificate and TLS use EC keys.
             modules("java.instrument", "java.sql", "jdk.crypto.ec", "jdk.httpserver", "jdk.unsupported")
-            packageName = "PC"
+            packageName = "Library"
             packageVersion = "1.0.$code"
-            description = "Library and launcher"
+            description = "Library: what you play, read and watch, and your games"
             vendor = "Olex"
             windows {
                 // Fixed for ever: Windows uses it to install a new MSI over the old one.
-                upgradeUuid = "5f0d7a52-3c1e-4b8e-9a43-2d6c1f7b9e10"
+                upgradeUuid = "a18956e5-8869-4dce-a71c-9fe61627afb3"
                 perUserInstall = true
                 menu = true
                 shortcut = true
-                menuGroup = "PC"
+                menuGroup = "Library"
                 iconFile.set(project.file("icons/pc.ico"))
             }
         }

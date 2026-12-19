@@ -1,4 +1,7 @@
-# Library and PC: build plan
+# Library: build plan
+
+Library on the phone and Library for Windows, in DKurocl/library. PC, the owner's app for controlling the computer
+from the phone, is a separate app in DKurocl/pc (2026-12-19); nothing here builds it.
 
 Order of work and the proof each step needs. A milestone is done only when its proof is in CI or on
 a device, never on paper. Ship complete features only.
@@ -10,9 +13,10 @@ a device, never on paper. Ship complete features only.
     the sync protocol, the database (SQLDelight), metadata clients. Targets: Android and JVM.
   - `family`: the owner's kit, from the skill. Android first; made multiplatform (Compose
     Multiplatform, `expect`/`actual` for haptics, fonts and splash) in M3 and given back to the skill.
-  - `android`: Library. Compose, WorkManager for sync, NSD for discovery, CameraX for QR and ISBN.
-  - `desktop`: PC. Compose for Desktop on JVM, JNA for Windows (registry, processes, display modes,
-    DPAPI), a Ktor server for sync, packaged as MSI with jpackage.
+  - `apps/library`: Library on the phone. Compose, JobScheduler for sync, NSD for discovery, Camera2 for QR and ISBN.
+  - `desktop`: Library for Windows. Compose for Desktop on JVM, the same screens (`apps/library/src/shared`),
+    Windows APIs for the launcher (registry, processes, DPAPI), the JDK's HTTPS server for sync, packaged as an MSI
+    with jpackage. (The module keeps its folder name.)
 - Versions follow the pixel-apk skill pins for Android (AGP, Kotlin, Compose BOM, Material 3).
   Compose Multiplatform and its Material 3 are chosen in M0 to match that Kotlin, after a build.
 
@@ -22,7 +26,7 @@ a device, never on paper. Ship complete features only.
 - `android` from the skill's `new_app.py` (family kit, icon from `assets/icons/pc/color.png` until
   Library has its own), `desktop` showing an empty family-style window, `core` with one test.
 - CI: Android tests, lint, signed APK; desktop tests and an MSI on `windows-latest`; releases
-  `library-v<code>` and `pc-v<code>`.
+  `library-v<code>` and `pc-v<code>` (2026-12-19: only `library-v`; Library for Windows is installed by hand).
 - Needs the owner: the Android signing secrets added to this repository (the same names as in the
   other owner apps).
 - Done when: CI publishes a signed APK and an MSI of the empty screens.
@@ -40,9 +44,9 @@ a device, never on paper. Ship complete features only.
 - Done when: every screen is in `GalleryTest` (light, dark, 200 % font), UI tests add, mark, finish
   twice, rate, search, filter and delete, and the gallery sheet from CI has been looked at.
 
-## M3. PC window and the multiplatform kit
+## M3. Library for Windows and the multiplatform kit
 
-- Make `family` compile for desktop; the same screens as M2 on the PC with a navigation rail and two
+- Make `family` compile for desktop; the same screens as M2 on Windows with a navigation rail and two
   panes; tray; light and dark from Windows.
 - Done when: the desktop gallery test renders every screen, the kit change is proposed to the skill,
   and the MSI installs and starts on the `windows-latest` runner (smoke test).
@@ -50,7 +54,7 @@ a device, never on paper. Ship complete features only.
 ## M4. Sync
 
 - Pairing by QR, mDNS discovery, HTTPS with pinned certificates, device keys, change exchange,
-  covers by hash, JobScheduler on Wi-Fi, PC timer, unpair.
+  covers by hash, JobScheduler on Wi-Fi, unpair.
 - Done when: a contract test runs a JVM server and client through pairing, edits on both sides,
   offline edits, unpair and re-pair; an emulator test syncs the Android app with the JVM server in CI.
 
@@ -63,7 +67,7 @@ a device, never on paper. Ship complete features only.
   the game fields, shelves and smart shelves (both apps), the new filters and groups, What should I play.
 - Done when: scanner tests pass on fixtures, folder and archive tests pass on fixture folders (moved, renamed,
   missing drive), smart shelf rules have tests, a fake game exe on the Windows runner is started,
-  timed and recorded, and the PC gallery shows the grid, list and game page.
+  timed and recorded, and the Windows gallery shows the grid, list and game page.
 
 ## M6. Metadata and imports
 
@@ -84,11 +88,10 @@ a device, never on paper. Ship complete features only.
   emulator test installs a fake engine signed with the test key and sees an item reach Read through the log and
   Continue open it, and keys never appear in logs (test).
 
-## M7. Tools
+## M7. Game tools
 
-- Per-game display and sound, save backups (with the additions in "Game manager features"), phone remote (wake,
-  running game, start on PC), session timer, screenshots on F12, mods on and off, the Defender scan before first
-  play, Add to Steam.
+- Save backups (with the additions in "Game manager features"), screenshots on F12, mods on and off, the Defender
+  scan before first play, Add to Steam. (Display and sound modes, waking the PC and timers went to the PC app.)
 - Done when: each tool has tests at the Windows API boundary (fakes) and a run on the Windows runner
   where the API exists there; anything not provable in CI is listed for a check on the owner's PC.
 
@@ -96,5 +99,5 @@ a device, never on paper. Ship complete features only.
 
 - Privacy (PIN or Windows Hello, blur covers, Alt+Q, left out of screen sharing, request log) and controller mode.
 - Accessibility, large fonts, motion per FAMILY-STYLE, baseline profile, cold start measured, lint
-  clean, no TODO or placeholder text, update check on the PC.
+  clean, no TODO or placeholder text.
 - Report in Ukrainian: Перевірено, Лише на папері, Не вдалося.

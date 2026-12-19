@@ -103,7 +103,7 @@ class ScanActivity : ComponentActivity() {
 internal fun ScanPage(camera: Boolean, refused: Boolean, back: () -> Unit, found: (String) -> Unit) {
     PageScaffold("Scan the code", back) {
         if (refused) {
-            EmptyState(Glyph.QR_CODE, "Camera not allowed", "Library uses the camera only to read the PC's pairing code. Allow it in the app's settings.")
+            EmptyState(Glyph.QR_CODE, "Camera not allowed", "Library uses the camera only to read the pairing code Library shows on your PC. Allow it in the app's settings.")
             return@PageScaffold
         }
         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -111,7 +111,7 @@ internal fun ScanPage(camera: Boolean, refused: Boolean, back: () -> Unit, found
                 if (camera) CameraView(found, Modifier.fillMaxSize())
                 Box(Modifier.fillMaxWidth(0.62f).aspectRatio(1f).border(3.dp, Color.White.copy(alpha = 0.9f), RoundedCornerShape(20.dp)))
             }
-            Text("On the PC, open Settings, then Pair a phone, and fit its code in the square.",
+            Text("On your PC, open Library, then Settings, then Pair a phone, and fit its code in the square.",
                 style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
         }
     }

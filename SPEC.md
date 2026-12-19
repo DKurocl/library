@@ -1,18 +1,21 @@
-# Library and PC: what to build
+# Library: what to build
 
 One record of what the owner has finished: games completed; books, manga and comics read; films, shows and anime
 watched.
 The same record lives on the Pixel and on the Windows PC and keeps itself in step, with no cloud and
-no account. On the PC the same app is also the game launcher: every installed game from every store
-in one library, started from one place, with time played counted, and a few PC tools that are
+no account. On Windows the same app is also the game library and launcher: every installed game from every store
+and every games folder in one library, started from one place, with time played counted, and a few game tools that are
 better than what Steam offers.
 
-Two apps, one repository:
+One app on two devices, one repository:
 
 | App | Device | What it is |
 |---|---|---|
-| **Library** | Pixel 10 Pro XL, newest Android | The record: add, mark, rate, find, see the year. Pairs with the PC. |
-| **PC** | Windows 11 x64 | The same record, plus the launcher and the tools. |
+| **Library** | Pixel 10 Pro XL, newest Android | The record: add, mark, rate, find, see the year. Pairs with Library for Windows. |
+| **Library for Windows** | Windows 11 x64 | The same record, plus the game library, the launcher and the game tools. |
+
+**PC**, the owner's app for controlling the computer from the phone, is a separate app in its own repository
+(DKurocl/pc). It is not part of this repository (DKurocl/library) or this plan (2026-12-19, at the owner's word). In this spec "the PC" means the computer.
 
 App UI is English. Both apps follow `docs/FAMILY-STYLE.md` and are built from the `:family` kit.
 
@@ -22,7 +25,7 @@ App UI is English. Both apps follow `docs/FAMILY-STYLE.md` and are built from th
 
 | Kind | Statuses (words shown) | Progress | From |
 |---|---|---|---|
-| Game | Want to play, Playing, Completed, Dropped | hours played | PC launcher, Steam store search, manual |
+| Game | Want to play, Playing, Completed, Dropped | hours played | Library for Windows (stores and games folders), Steam store search, manual |
 | Book | Want to read, Reading, Read, Dropped | page or percent | Open Library search, ISBN, Books app, manual |
 | Manga | Want to read, Reading, Read, Dropped | chapters or volumes | AniList search (no key), manual |
 | Comic | Want to read, Reading, Read, Dropped | issues or volumes | Comic Vine search (owner's key), manual |
@@ -41,7 +44,7 @@ Epic, GOG, ISBN, TMDB, AniList, Comic Vine, a TV or Books entry) are kept to avo
 - **Library**: every item in one list or grid, one search pill, filter chips for kind and status
   (they may scroll), sort by recent, title, rating, time played.
 - **Item page**: cover, status as a row that opens its own choice page, rating, finishes, notes,
-  progress; for a game on the PC: Play, time played, last played, store, folder.
+  progress; for a game on Windows: Play, time played, last played, store, folder.
 - **Add**: one search pill over the metadata sources for the chosen kind, then a result page to
   confirm; manual entry when nothing matches. On the phone, a book's ISBN barcode can be scanned.
 - **Year**: what was finished each year, per kind, with totals and time played.
@@ -50,7 +53,7 @@ Epic, GOG, ISBN, TMDB, AniList, Comic Vine, a TV or Books entry) are kept to avo
 ### Imports
 
 - **TV and Books on the phone** (owner apps, same signing key): see "Books and TV" below.
-- **Steam on the PC**: installed and owned games with Steam's own time played, read from the local
+- **Steam on Windows**: installed and owned games with Steam's own time played, read from the local
   Steam files; owned but not installed games need the owner's Steam Web API key (optional).
 - **Export and import** of the whole record as JSON, so nothing is locked in.
 
@@ -72,12 +75,12 @@ not the engines. Each app works alone; with both installed they behave as one.
   pause or close, not continuously.
 - **Library to engine: Continue.** On Home's Now shelf and on the item page, Continue opens the book at its place
   or the show at its next episode, by an explicit intent with the engine's id. Without the engine, there is no
-  Continue. The PC shows the record only.
+  Continue. Library for Windows shows the record only.
 - **Matching.** An engine's id is an external id: `books:<sha256 of the file>` (Books already names a book so),
   `tv:<source and path, or Jellyfin id>`. The first time, Library reads the EPUB's ISBN, title and author, or
   parses the video's file name, searches the catalogues and asks once ("Is this Piranesi, Susanna Clarke, 2020?").
   After that it is automatic. Only Library matches; it holds the catalogues and keys.
-- **Statuses, as on the PC.** Opening for the first time sets Reading or Watching (setting, on by default). The end
+- **Statuses, as for games.** Opening for the first time sets Reading or Watching (setting, on by default). The end
   of the text, or the last episode, sets Read or Watched with today's finish and a message with Undo. An episode
   counts as watched at about 90 %. A later finish counts as another one only if the last was more than a day
   before. Removing a file in an engine keeps the record and hides Continue. Dropped is never set automatically.
@@ -95,13 +98,13 @@ not the engines. Each app works alone; with both installed they behave as one.
   self-signed certificate; each request carries the device key agreed at pairing.
 - The record is a log of changes: item, field, value, hybrid logical clock, device. Merging keeps the
   newest value per field; a deletion is a tombstone; covers travel by content hash.
-- When: on start and resume, a few seconds after a change, and every 15 minutes while the PC app runs.
+- When: on start and resume, a few seconds after a change, and every 15 minutes while Library runs on the PC.
   The phone syncs only on Wi-Fi through JobScheduler (the skill's choice for background work). Both work fully offline; nothing is lost when
   they meet again. Settings show the last sync time and each device.
 - Away from home there is no sync. (A relay through the owner's own server is a later option, not
   part of this spec.)
 
-## 3. PC: the launcher
+## 3. Windows: the game library and launcher
 
 - **Finds installed games**: Steam (`libraryfolders.vdf`, `appmanifest_*.acf`), Epic Games
   (launcher manifests), GOG Galaxy (registry), EA app, Ubisoft Connect, Battle.net, Xbox and
@@ -116,27 +119,22 @@ not the engines. Each app works alone; with both installed they behave as one.
 - Starting a game the first time sets it to Playing (setting, on by default). Completed is set by hand.
 - Runs from the tray: recent games one click away; closes to the tray; starts with Windows (setting).
 
-## 4. PC: tools
+## 4. Windows: game tools
 
-Each tool is finished or not shipped. The first set:
+Each tool is finished or not shipped. The first set is in the table below (save backups, screenshots, mods, the
+Defender scan, Add to Steam). Save backups: for a game whose saves folder is known or set by hand, back up to a
+chosen folder on demand and after each session, and restore one.
 
-1. **Per-game display and sound**: a game can carry a screen mode (resolution, refresh rate, HDR on
-   or off) and a sound output; the launcher applies it on start and restores the previous one on exit.
-2. **Save backups**: for a game whose saves folder is known or set by hand, back up to a chosen folder
-   on demand and after each session (last 10 kept), and restore one.
-3. **From the phone**: wake the PC (Wake-on-LAN from the phone), see what is running and for how
-   long, start a game on the PC from the phone's item page.
-4. **Session timer**: today's play time in the tray tooltip and an optional reminder after a set time.
-
-More tools are added only after the owner chooses them.
+Tools for the computer itself (display and sound modes, waking the PC from the phone, timers) belong to the PC app,
+not here. More game tools are added only after the owner chooses them.
 
 ### Game manager features (asked 2026-12-18)
 
-The owner asked for what the F95zone Library app does (f95zone.to/library-app), so the PC manages games from folders
+The owner asked for what the F95zone Library app does (f95zone.to/library-app), so Library for Windows manages games from folders
 and archives as well as from stores. Each line says where it lands. Games and their fields sync to the phone like
-every other item; only files and launching stay on the PC.
+every other item; only files and launching stay on Windows.
 
-| Feature | What the PC does | Milestone |
+| Feature | What Library for Windows does | Milestone |
 |---|---|---|
 | Games folders | Watches folders the owner chooses (with sub-folders, and folders to skip); each game in them is found on its own and asked about when unsure. New games appear on return to the app. | M5 |
 | Add from an archive | A zip, 7z or rar dropped on the window, or picked, is unpacked to the chosen games folder and becomes a game. | M5 |
@@ -169,10 +167,10 @@ the browser) is decided in M6 against recorded responses, before any client is w
 
 - Phone: the `:family` kit as in every owner app (top bar, rows, switches, chips, search pill, FAB
   for Add, ChoicePage, empty states, haptics, splash). Every screen is in `GalleryTest`.
-- PC: the same kit on Compose for Desktop: the same type, colours (Material You roles from a seed;
+- Windows: the same kit on Compose for Desktop: the same type, colours (Material You roles from a seed;
   Windows accent as the seed), shapes, motion and components, laid out for a window: a navigation
   rail instead of the bottom bar, two panes (list and item) when the window is wide. Light and dark
-  follow Windows. Every PC screen is in the desktop gallery test.
+  follow Windows. Every Windows screen is in the desktop gallery test.
 - Covers keep their own colours; nothing is recoloured from artwork.
 
 ## 6. Privacy and safety
@@ -181,16 +179,16 @@ the browser) is decided in M6 against recorded responses, before any client is w
 - Metadata searches send only the searched words or id to the public source (Open Library, Steam
   store, TMDB, AniList, Comic Vine, SteamGridDB, IGDB). Keys are the owner's, stored encrypted (Android Keystore on the
   phone, Windows DPAPI on the PC) and excluded from backups.
-- The PC listens only on the local network, only for paired devices.
+- Library for Windows listens only on the local network, only for paired devices.
 
 ## 7. Delivery
 
 - Library: signed with the owner key, released as `library-v<versionCode>` for Obtainium.
-- PC: an MSI installer released as `pc-v<versionCode>`; the PC app checks this repository's releases
-  and offers the update. The MSI is not code-signed (Windows SmartScreen asks once).
+- Library for Windows: not released. CI builds and tests it (and installs the MSI on a Windows runner); the agent
+  builds it and installs it on the owner's PC when the owner asks (decided 2026-12-19).
 - CI on GitHub Actions builds and tests both apps on every push to main and publishes releases.
 
 ## 8. Not in this spec
 
-Cloud sync, accounts, social features, achievements from stores, consoles other than through manual
+The PC app (managing the computer), cloud sync, accounts, social features, achievements from stores, consoles other than through manual
 entry, streaming services' watch history, a store or downloads of games.

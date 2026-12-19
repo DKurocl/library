@@ -4,10 +4,10 @@
 - The launcher icon is the PC icon (`assets/icons/pc/color.png`) until Library has its own, as PLAN.md M0 says.
 - `:core` is Kotlin Multiplatform (JVM and Android through `com.android.kotlin.multiplatform.library`), so the
   record, merge and sync are one code base for both apps and are tested on both targets.
-- PC: Compose Multiplatform 1.13.0 on Kotlin 2.4.0. The MSI installs per user (`%LOCALAPPDATA%\PC`), keeps one
+- Windows (called PC until 2026-12-19): Compose Multiplatform 1.13.0 on Kotlin 2.4.0. The MSI installs per user (`%LOCALAPPDATA%\Library` now), keeps one
   upgrade UUID for ever, and carries `java.instrument` and `jdk.unsupported` (from `suggestRuntimeModules`).
-- PC smoke test: the jpackage launcher starts a second PC.exe that hosts the JVM; when the JVM fails, the launcher
-  stays alive behind a "Failed to launch JVM" box. `scripts/smoke-pc.ps1` therefore checks for a window titled PC
+- Windows smoke test: the jpackage launcher starts a second Library.exe that hosts the JVM; when the JVM fails, the launcher
+  stays alive behind a "Failed to launch JVM" box. `scripts/smoke-windows.ps1` therefore checks for a window titled Library
   in a process with jvm.dll loaded. Seen on 2026-12-17: an app image under a path near 260 characters fails exactly so.
 - M1 (2026-12-17): the record is a log of changes compacted to the newest change of each field (entity, id, field,
   value, HLC, device, local sequence number). Merging keeps the change with the newest HLC; the device id breaks ties.
@@ -78,3 +78,13 @@ Library: com.google.zxing:core:3.5.4 | Pairing with the PC scans a QR code (SPEC
   phone asks at pairing. The camera permission is asked when the scanner opens; the scanner is Camera2 and zxing.
 - The JVM and Android share `core/src/javaMain` (HttpWeb, the pinned HTTPS client, cover files) through a source set
   group, instead of two identical copies.
+- 2026-12-19, the owner: the Windows app is Library, not PC. PC is the owner's separate app for managing the
+  computer, with its own spec. So the Windows app is renamed everywhere (window, tray, MSI `Library`, `Library.exe`,
+  data in `%APPDATA%\Library`, package `ua.olex.library.windows`) and gets a new
+  MSI upgrade code, leaving the old one unused. Nothing was released as PC, so no data is moved. The computer tools
+  (display and sound modes, waking the PC from the phone, the session timer) left SPEC.md and PLAN.md for the PC app.
+  Library on both devices still uses the PC icon until it has its own (M0).
+- 2026-12-19, the owner: Library lives in DKurocl/library (made for it, empty until now); DKurocl/pc is the PC app
+  (controlling the computer from the phone). Only the phone is released (`library-v`, Obtainium). Library for Windows
+  is not released: CI still builds, tests and installs its MSI on a runner, and the agent installs it on the owner's
+  PC by hand.

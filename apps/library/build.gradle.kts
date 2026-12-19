@@ -26,7 +26,7 @@ android {
         }
     }
     lint { warningsAsErrors = true }
-    // The screens are shared with the PC app (desktop/), which builds the same folder; src/main is what only the phone does.
+    // The screens are shared with Library for Windows (desktop/), which builds the same folder; src/main is what only the phone does.
     sourceSets {
         getByName("main") { kotlin.directories.add("src/shared/kotlin") }
         getByName("test") { kotlin.directories.add("src/sharedTest/kotlin") }

@@ -1,4 +1,4 @@
-package ua.olex.pc
+package ua.olex.library.windows
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -11,10 +11,10 @@ class PairingCodeTest {
         JavaCrypto.sha256Hex(JavaCrypto.randomToken().toByteArray()), JavaCrypto.randomToken()).encode()
 
     @Test fun everyShownCodeReads() {
-        val raw = List(300) { offer() }.count { PcSync.read(PcSync.qr(it)) != it }
+        val raw = List(300) { offer() }.count { HostSync.read(HostSync.qr(it)) != it }
         println("Raw codes zxing missed: $raw of 300")
         var shown = ""
-        val unread = (1..300).count { PcSync.read(PcSync.readableCode { offer().also { shown = it } }) != shown }
+        val unread = (1..300).count { HostSync.read(HostSync.readableCode { offer().also { shown = it } }) != shown }
         assertEquals(0, unread)
     }
 }

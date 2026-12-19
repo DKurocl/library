@@ -1,4 +1,4 @@
-package ua.olex.pc
+package ua.olex.library.windows
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,7 +32,7 @@ import ua.olex.library.core.SyncServer
  * (mDNS, `_library._tcp`) so a phone finds it after its address changes. The server runs only while a phone is paired
  * or the pairing page is open, so a PC that never pairs never listens.
  */
-internal class PcSync(folder: File, record: RecordAccess, private val device: String, private val changed: () -> Unit) {
+internal class HostSync(folder: File, record: RecordAccess, private val device: String, private val changed: () -> Unit) {
     private val peersFile = File(folder, "peers.json")
     private val peers = Peers(peersFile.takeIf { it.isFile }?.readText()) { text ->
         val part = File(peersFile.path + ".part"); part.writeText(text)

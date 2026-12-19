@@ -11,7 +11,7 @@ private const val NOON = 1_797_508_800_000L
 /** The phone's Settings: paired with the PC, synced five minutes ago. */
 val SETTINGS = SettingsActions({}, {}, {}, "42", SyncPanel(
     devices = listOf(PairedDevice("pc-1", "DESKTOP-OLEX", NOON - 5 * 60_000)), isHost = false,
-    pairTitle = "Pair again", pairSummary = "Scan the code PC shows in Settings, Pair a phone",
+    pairTitle = "Pair again", pairSummary = "Scan the code Library shows on your PC, in Settings, Pair a phone",
     onPair = {}, onUnpair = {}, onSyncNow = {}, status = "Synced with DESKTOP-OLEX", now = NOON,
 ))
 

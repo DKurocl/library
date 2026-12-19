@@ -92,7 +92,7 @@ class MainActivity : ComponentActivity() {
                                 devices = listOfNotNull(sync.pairing?.let { PairedDevice(it.device, it.name, it.lastSync) }),
                                 isHost = false,
                                 pairTitle = if (sync.pairing == null) "Pair with your PC" else "Pair again",
-                                pairSummary = "Scan the code PC shows in Settings, Pair a phone",
+                                pairSummary = "Scan the code Library shows on your PC, in Settings, Pair a phone",
                                 onPair = {
                                     if (Build.VERSION.SDK_INT < 37 || checkSelfPermission(LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED) scanner.launch(Unit)
                                     else network.launch(LOCAL_NETWORK)

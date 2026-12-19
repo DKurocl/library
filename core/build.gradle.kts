@@ -1,4 +1,4 @@
-// The record shared by Library (Android) and PC (JVM): model, change log, merge, storage and JSON export.
+// The record shared by Library on Android and Library for Windows (JVM): model, change log, merge, storage and JSON export.
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.kmp.library)

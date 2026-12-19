@@ -8,7 +8,10 @@
 3. Look and motion follow `docs/FAMILY-STYLE.md` on the phone and on the PC. Build every screen from the `:family`
    kit; never write a second version of a part. If a part is missing, add it to the kit first (and tell the owner),
    then use it. Every screen goes into the gallery test; look at the gallery CI publishes before reporting done.
-4. The owner's phone is a Pixel 10 Pro XL on the newest Android; the PC runs Windows 11 x64.
+4. The owner's phone is a Pixel 10 Pro XL on the newest Android; the PC runs Windows 11 x64. This repository
+   (DKurocl/library) builds Library for both. PC, the owner's app for controlling the computer from the phone, is a
+   separate app in DKurocl/pc: do not build it here. Library for Windows is not released: build and install it on the
+   owner's PC when asked.
 5. Reply to the owner in Ukrainian. App UI is English. Never write U+2013 or U+2014 anywhere.
 6. Commits are authored by the owner's identity configured in the environment; do not add other identities.
 7. Never claim a check passed unless CI, an emulator or a device run shows it. Never fabricate goldens, baseline

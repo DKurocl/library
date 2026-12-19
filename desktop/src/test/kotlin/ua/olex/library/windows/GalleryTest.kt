@@ -1,4 +1,4 @@
-package ua.olex.pc
+package ua.olex.library.windows
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.asSkiaBitmap
@@ -70,7 +70,7 @@ class GalleryTest {
         // A menu is a root of its own on the PC; the window's root (the first) draws it too.
         val shot = (if (screen.tap != null && dialogs.fetchSemanticsNodes().isNotEmpty()) dialogs[0] else onAllNodes(isRoot())[0]).captureToImage()
         val png = Image.makeFromBitmap(shot.asSkiaBitmap()).encodeToData(EncodedImageFormat.PNG)!!.bytes
-        File("build/reports/ui-previews").apply { mkdirs() }.resolve("pc-$name-$variant.png").writeBytes(png)
+        File("build/reports/ui-previews").apply { mkdirs() }.resolve("windows-$name-$variant.png").writeBytes(png)
     }
 
     private val variants = listOf("light", "dark", "light-200", "dark-200")

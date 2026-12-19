@@ -1,4 +1,4 @@
-package ua.olex.pc
+package ua.olex.library.windows
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -43,9 +43,9 @@ import ua.olex.library.core.HttpWeb
 import ua.olex.library.core.Library
 import ua.olex.library.core.fileDriver
 
-/** Where the PC keeps the record and the covers: the user's roaming app data, apart from the installed program. */
+/** Where Library keeps the record and the covers on this PC: the user's roaming app data, apart from the installed program. */
 internal fun dataFolder(): File =
-    File(System.getenv("APPDATA") ?: System.getProperty("user.home"), "PC").apply { mkdirs() }
+    File(System.getenv("APPDATA") ?: System.getProperty("user.home"), "Library").apply { mkdirs() }
 
 /** This PC's record. The device id is made once and names this PC's changes in the log. */
 internal fun openRecord(folder: File): Library = Library(fileDriver(File(folder, "record.db").path), deviceId(folder))
@@ -88,13 +88,13 @@ private fun checkSync(): Boolean = runCatching {
 private fun pc() = application {
     val icon = remember { BitmapPainter(useResource("pc.png", ::loadImageBitmap)) }
     var shown by remember { mutableStateOf(true) }
-    // Closing the window keeps PC in the tray (SPEC.md); Quit in the tray's menu ends it.
-    Tray(icon, tooltip = "PC", onAction = { shown = true }, menu = {
-        Item("Open PC", onClick = { shown = true })
+    // Closing the window keeps Library in the tray (SPEC.md); Quit in the tray's menu ends it.
+    Tray(icon, tooltip = "Library", onAction = { shown = true }, menu = {
+        Item("Open Library", onClick = { shown = true })
         Item("Quit", onClick = ::exitApplication)
     })
     val state = rememberWindowState(size = DpSize(1180.dp, 760.dp), position = WindowPosition.PlatformDefault)
-    Window({ shown = false }, state, visible = shown, title = "PC", icon = icon) {
+    Window({ shown = false }, state, visible = shown, title = "Library", icon = icon) {
         PcApp { kind, write -> save(window, kind, write) }
     }
 }
@@ -107,7 +107,7 @@ internal fun PcApp(save: (String, (File) -> Unit) -> Unit) {
     val record = remember { LazyRecord { openRecord(folder) } }
     val model = remember { RecordModel(record, Dispatchers.IO, scope) }
     LaunchedEffect(model) { model.refresh() }
-    val sync = remember { PcSync(folder, record, deviceId(folder)) { model.refresh() } }
+    val sync = remember { HostSync(folder, record, deviceId(folder)) { model.refresh() } }
     DisposableEffect(sync) {
         sync.start()
         onDispose { sync.stop() }
