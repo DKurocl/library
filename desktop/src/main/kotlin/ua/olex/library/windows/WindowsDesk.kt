@@ -208,11 +208,7 @@ class WindowsDesk(
 
     /** Microsoft Store package names to family names, for starting Xbox games. */
     private fun xboxPackages(): Map<String, String> = runCatching {
-        val p = ProcessBuilder("powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
-            "Get-AppxPackage | ForEach-Object { \$_.Name + '|' + \$_.PackageFamilyName }").redirectErrorStream(true).start()
-        p.outputStream.close()
-        val text = p.inputStream.bufferedReader().readText()
-        p.waitFor()
+        val text = ua.olex.library.windows.games.windowsPowerShell("Get-AppxPackage | ForEach-Object { \$_.Name + '|' + \$_.PackageFamilyName }")
         text.lineSequence().mapNotNull { l -> l.trim().split('|').takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap()
     }.getOrDefault(emptyMap())
 

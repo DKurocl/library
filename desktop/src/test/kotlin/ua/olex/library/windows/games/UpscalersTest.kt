@@ -104,9 +104,11 @@ class UpscalersTest {
     }
 
     @Test fun windowsSignatureCheckReadsRealSigners() {
-        // A file Windows itself signed, and one that is not signed at all.
-        assertTrue(WindowsSignatures.signer(File(system, "notepad.exe"))?.contains("Microsoft") == true ||
-            WindowsSignatures.signer(File(system, "kernel32.dll"))?.contains("Microsoft") == true)
+        // A file Microsoft signed (inside the file or in a Windows catalog), and one that is not signed at all.
+        val signed = listOf(File(system, "kernel32.dll"), File(system, "notepad.exe"), File(system, "WindowsPowerShell\\v1.0\\powershell.exe"),
+            File(System.getenv("ProgramFiles(x86)") ?: "C:\\Program Files (x86)", "Microsoft\\Edge\\Application\\msedge.exe")).filter { it.isFile }
+        assertTrue(signed.any { WindowsSignatures.signer(it)?.contains("Microsoft") == true },
+            signed.joinToString("; ") { "${it.name}: ${runCatching { WindowsSignatures.ask(it) }.getOrElse { e -> e.toString() }}" })
         Fixture().use { f -> assertNull(WindowsSignatures.signer(f.bytes("x.dll", byteArrayOf(1, 2, 3)))) }
     }
 }

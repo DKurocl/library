@@ -58,17 +58,28 @@ object HttpDownloader : Downloader {
 
 /** Windows' own Authenticode check, through PowerShell's Get-AuthenticodeSignature. */
 object WindowsSignatures : SignatureCheck {
-    override fun signer(file: File): String? = runCatching {
+    override fun signer(file: File): String? = runCatching { ask(file).takeIf { it.startsWith("Valid|") }?.substringAfter('|')?.takeIf { it.contains("CN=") } }.getOrNull()
+
+    /** What Windows says about [file]: "Status|Subject", or an error's text. */
+    fun ask(file: File): String {
         val script = "\$s = Get-AuthenticodeSignature -LiteralPath \$env:LIBRARY_FILE; " +
-            "if (\$s.Status -eq 'Valid') { [Console]::Out.Write(\$s.SignerCertificate.Subject) }"
-        val p = ProcessBuilder("powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script)
-            .apply { environment()["LIBRARY_FILE"] = file.absolutePath }
-            .redirectErrorStream(true).start()
-        p.outputStream.close()
-        val out = p.inputStream.bufferedReader().readText().trim()
-        if (!p.waitFor(60, TimeUnit.SECONDS)) { p.destroy(); return null }
-        out.takeIf { p.exitValue() == 0 && it.contains("CN=") }
-    }.getOrNull()
+            "[Console]::Out.Write([string]\$s.Status + '|' + \$s.SignerCertificate.Subject)"
+        return windowsPowerShell(script, mapOf("LIBRARY_FILE" to file.absolutePath))
+    }
+}
+
+/**
+ * Runs [script] in Windows PowerShell 5.1 and gives its output. PSModulePath is dropped: one inherited from
+ * PowerShell 7 points 5.1 at modules it cannot load.
+ */
+internal fun windowsPowerShell(script: String, env: Map<String, String> = emptyMap()): String {
+    val p = ProcessBuilder("powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script)
+        .apply { environment().remove("PSModulePath"); environment().putAll(env) }
+        .redirectErrorStream(true).start()
+    p.outputStream.close()
+    val out = p.inputStream.bufferedReader().readText().trim()
+    if (!p.waitFor(60, TimeUnit.SECONDS)) { p.destroy(); error("Windows PowerShell did not answer") }
+    return out
 }
 
 /** Hex digest of [file]. */
