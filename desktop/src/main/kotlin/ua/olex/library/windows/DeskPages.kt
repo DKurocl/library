@@ -267,7 +267,7 @@ class Desk(private val model: DeskModel, private val now: () -> Long = System::c
                     tools.upscalers.forEachIndexed { i, f ->
                         val newest = model.catalog?.newest(f.kind)
                         FamilyGroup(f.kind.label, listOfNotNull<Line>(
-                            { p -> FamilyRow(p, "In the game", (f.version?.let(Versions::short) ?: "Unknown version") + if (f.original != null) ", changed by Library" else "") },
+                            { p -> FamilyRow(p, "In the game", (f.version?.let(Versions::short) ?: "Unknown version") + if (f.original != null) ", changed by Omni" else "") },
                             { p -> FamilyRow(p, "Change version", newest?.let { "Newest is ${it.shown}" } ?: "The version list is not here yet", enabled = newest != null, leading = { Lead(Glyph.TUNE) }) { version(i) } },
                             if (newest != null && isOld(f)) { p ->
                                 FamilyRow(p, "Update to ${newest.shown}", "Checked against ${f.kind.signer}'s signature before use", leading = { Lead(Glyph.UPDATE) }) { model.swap(game, f, newest) }
@@ -305,14 +305,14 @@ class Desk(private val model: DeskModel, private val now: () -> Long = System::c
             val state = tools?.reshade
             val newest = model.reshadeNewest
             val chosen = tools?.api ?: GraphicsApi.DXGI
-            tools?.antiCheat?.let { Note("${game.title} uses $it. Library installs ReShade's build for online games, but some anti-cheat still refuses it.", warning = true) }
+            tools?.antiCheat?.let { Note("${game.title} uses $it. Omni installs ReShade's build for online games, but some anti-cheat still refuses it.", warning = true) }
             FamilyGroup(null, listOfNotNull<Line>(
                 { p -> FamilyRow(p, "In the game", state?.let { s -> listOfNotNull("ReShade", s.version?.let(Versions::short)).joinToString(" ") + if (!s.ours) ", put there by its own setup" else "" } ?: "Not installed") },
                 { p -> FamilyRow(p, "Newest", newest ?: "Asking reshade.me") },
                 { p -> FamilyRow(p, "Graphics", chosen.label + (tools?.exe?.let { ", read from ${it.name}" } ?: ""), leading = { Lead(Glyph.TUNE) }, onClick = api) },
                 if (state == null) { p -> SwitchRow(p, "Standard shaders", "SMAA, LUT and other basics from ReShade's own collection", shaders) { shaders = it } } else null,
             ))
-            if (chosen == GraphicsApi.VULKAN) Note("This game draws with Vulkan. ReShade hooks Vulkan through a layer for the whole PC, which its own setup installs; Library does not change the whole PC.")
+            if (chosen == GraphicsApi.VULKAN) Note("This game draws with Vulkan. ReShade hooks Vulkan through a layer for the whole PC, which its own setup installs; Omni does not change the whole PC.")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val old = state?.version != null && newest != null && Versions.compare(state.version, newest) < 0
                 if (state == null) FamilyButton("Install ReShade", { model.reshadeInstall(game, chosen, shaders) }, kind = ButtonKind.PRIMARY, glyph = Glyph.DOWNLOAD,
@@ -331,7 +331,7 @@ class Desk(private val model: DeskModel, private val now: () -> Long = System::c
         val tools = model.tools(game.key)
         val current = GraphicsApi.entries.indexOf(tools?.api ?: GraphicsApi.DXGI)
         ChoicePage("Graphics", GraphicsApi.entries.map { it.label }, current, back,
-            footer = "Library reads it from the game's program. Pick another when ReShade does not show up in the game.") { i ->
+            footer = "Omni reads it from the game's program. Pick another when ReShade does not show up in the game.") { i ->
             model.reshadeInstall(game, GraphicsApi.entries[i], shaders = tools?.reshade == null)
         }
     }
@@ -419,7 +419,7 @@ class Desk(private val model: DeskModel, private val now: () -> Long = System::c
         }
         if (confirm && m != null) FamilyDialog("Remove ${m.name}?", { confirm = false },
             confirmButton = { FamilyButton("Remove", { confirm = false; model.removeMod(game, m.id); back() }, kind = ButtonKind.TEXT) },
-            dismissButton = { FamilyButton("Cancel", { confirm = false }, kind = ButtonKind.TEXT) }) { Text("Its files leave the game and Library's folder.") }
+            dismissButton = { FamilyButton("Cancel", { confirm = false }, kind = ButtonKind.TEXT) }) { Text("Its files leave the game and Omni's folder.") }
     }
 
     @Composable
@@ -513,7 +513,7 @@ class Desk(private val model: DeskModel, private val now: () -> Long = System::c
             FamilyGroup(null, Store.entries.map<_, Line> { s ->
                 { p -> FamilyRow(p, s.label, scan.problems[s.label]?.let { "Could not be read: $it" } ?: scan.counts[s]?.let { count(it, "game") } ?: "None installed") }
             })
-            Small("Library reads each store's own files on this PC and starts games through the store, so its overlay, cloud saves and friends keep working.")
+            Small("Omni reads each store's own files on this PC and starts games through the store, so its overlay, cloud saves and friends keep working.")
             FamilyButton("Find games now", { model.scanNow() }, kind = ButtonKind.PRIMARY, glyph = Glyph.REFRESH, enabled = !scan.busy)
         }
     }

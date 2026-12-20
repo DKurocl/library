@@ -423,7 +423,7 @@ class WindowsDesk(
 
     override fun reshadeInstall(game: Installed, api: GraphicsApi, shaders: Boolean) = job(game.key, "Getting ReShade") { report ->
         val tools = readTools(game)
-        val exe = tools.exe ?: error("Library could not find ${game.title}'s program. Pick it on the game's page.")
+        val exe = tools.exe ?: error("Omni could not find ${game.title}'s program. Pick it on the game's page.")
         if (game.key in watcher.running) error("Close ${game.title} first")
         val version = reshadeNewest ?: ReShade.newest(fetchText(ReShade.HOME)) ?: error("reshade.me did not say which version is newest")
         val dir = File(toolsDir, "reshade")
@@ -445,7 +445,7 @@ class WindowsDesk(
     }
 
     override fun optiInstall(game: Installed, proxy: String) = job(game.key, "Getting OptiScaler") { report ->
-        val exe = readTools(game).exe ?: error("Library could not find ${game.title}'s program. Pick it on the game's page.")
+        val exe = readTools(game).exe ?: error("Omni could not find ${game.title}'s program. Pick it on the game's page.")
         if (game.key in watcher.running) error("Close ${game.title} first")
         val release = optiNewest ?: OptiScaler.parseLatest(fetchText(OptiScaler.LATEST)) ?: error("GitHub did not list an OptiScaler release")
         val archive = File(toolsDir, "optiscaler\\${release.url.substringAfterLast('/')}")

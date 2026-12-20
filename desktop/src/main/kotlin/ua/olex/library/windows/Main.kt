@@ -46,9 +46,17 @@ import ua.olex.library.core.HttpWeb
 import ua.olex.library.core.Library
 import ua.olex.library.core.fileDriver
 
-/** Where Library keeps the record and the covers on this PC: the user's roaming app data, apart from the installed program. */
-internal fun dataFolder(): File =
-    File(System.getenv("APPDATA") ?: System.getProperty("user.home"), "Library").apply { mkdirs() }
+/**
+ * Where Omni keeps the record, the games and the covers on this PC: the user's roaming app data, apart from the installed
+ * program. Builds before the name Omni kept them in a Library folder; the first start moves it.
+ */
+internal fun dataFolder(): File {
+    val roaming = File(System.getenv("APPDATA") ?: System.getProperty("user.home"))
+    val folder = File(roaming, "Omni")
+    val old = File(roaming, "Library")
+    if (!folder.exists() && File(old, "device").isFile) old.renameTo(folder)
+    return folder.apply { mkdirs() }
+}
 
 /** This PC's record. The device id is made once and names this PC's changes in the log. */
 internal fun openRecord(folder: File): Library = Library(fileDriver(File(folder, "record.db").path), deviceId(folder))
@@ -64,7 +72,46 @@ internal val version: String get() = System.getProperty("jpackage.app-version") 
 
 fun main(args: Array<String>) {
     if ("--check-sync" in args) exitProcess(if (checkSync()) 0 else 1)
-    pc()
+    val shown = mutableStateOf("--tray" !in args)
+    if (!firstOmni { shown.value = true }) exitProcess(0)
+    startWithWindows()
+    pc(shown)
+}
+
+/**
+ * One Omni at a time. The first holds a lock in its data folder and listens on loopback; a second start (the Start menu
+ * while Omni sits in the tray) knocks there so the first shows its window, and ends.
+ */
+private fun firstOmni(show: () -> Unit): Boolean {
+    val folder = dataFolder()
+    val portFile = File(folder, "instance.port")
+    val lock = java.io.RandomAccessFile(File(folder, "instance.lock"), "rw").channel.tryLock()
+    if (lock == null) {
+        runCatching { java.net.Socket(java.net.InetAddress.getLoopbackAddress(), portFile.readText().trim().toInt()).use { it.getOutputStream().write(1) } }
+        return false
+    }
+    val server = java.net.ServerSocket(0, 4, java.net.InetAddress.getLoopbackAddress())
+    portFile.writeText(server.localPort.toString())
+    Thread {
+        while (true) runCatching { server.accept().use { show() } }
+    }.apply { isDaemon = true; name = "omni-knock" }.start()
+    return true
+}
+
+/**
+ * The installed app starts with Windows, quietly in the tray, so play time is counted from the first game. Run is the
+ * per-user list Task Manager's Startup apps reads: turning it off there wins, as Windows keeps that choice apart.
+ */
+private fun startWithWindows() {
+    // reg reads its command line the C way, so the quotes around the program's path go in as \" to survive.
+    val exe = System.getProperty("jpackage.app-path") ?: return
+    Thread {
+        runCatching {
+            ProcessBuilder("reg", "add", "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run", "/v", "Omni",
+                "/t", "REG_SZ", "/d", "\\\"$exe\\\" --tray", "/f").redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                .start().waitFor()
+        }
+    }.apply { isDaemon = true }.start()
 }
 
 /**
@@ -88,15 +135,16 @@ private fun checkSync(): Boolean = runCatching {
     } finally { dir.deleteRecursively() }
 }.getOrDefault(false)
 
-private fun pc() = application {
-    val icon = remember { BitmapPainter(useResource("pc.png", ::loadImageBitmap)) }
-    var shown by remember { mutableStateOf(true) }
+private fun pc(shownState: androidx.compose.runtime.MutableState<Boolean>) = application {
+    val icon = remember { BitmapPainter(useResource("omni.png", ::loadImageBitmap)) }
+    var shown by shownState
     val app = remember { WindowsApp() }
     DisposableEffect(app) { onDispose { app.desk?.stop() } }
-    // Closing the window keeps Library in the tray (SPEC.md); Quit in the tray's menu ends it. The games played last are
+    // Closing the window keeps Omni in the tray (SPEC.md); Quit in the tray's menu ends it. The games played last are
     // one click away there.
-    Tray(icon, tooltip = "Library", onAction = { shown = true }, menu = {
-        Item("Open Library", onClick = { shown = true })
+    val trayIcon = remember { TrayGlyph.forTaskbar() }
+    Tray(trayIcon, tooltip = "Omni", onAction = { shown = true }, menu = {
+        Item("Open Omni", onClick = { shown = true })
         app.desk?.let { desk ->
             val recent = desk.installed.values.mapNotNull { g -> desk.lastPlayed(g.key)?.let { g to it } }.sortedByDescending { it.second }.take(5)
             if (recent.isNotEmpty()) {
@@ -108,7 +156,7 @@ private fun pc() = application {
         Item("Quit", onClick = { app.desk?.stop(); exitApplication() })
     })
     val state = rememberWindowState(size = DpSize(1180.dp, 760.dp), position = WindowPosition.PlatformDefault)
-    Window({ shown = false }, state, visible = shown, title = "Library", icon = icon) {
+    Window({ shown = false }, state, visible = shown, title = "Omni", icon = icon) {
         PcApp(app) { kind, write -> save(window, kind, write) }
     }
 }

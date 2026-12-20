@@ -149,19 +149,19 @@ jobs:
         run: |
           python -m pip install --quiet Pillow numpy
           python .agents/skills/pixel-apk/scripts/gallery_sheet.py desktop/build/reports/ui-previews desktop/build/reports/windows-gallery.png
-      - name: Install the MSI and start Library (smoke test)
+      - name: Install the MSI and start Omni (smoke test)
         shell: pwsh
         run: |
           $msi = Get-ChildItem desktop/build/compose/binaries/main/msi/*.msi | Select-Object -First 1
           $log = Join-Path $env:RUNNER_TEMP 'msi.log'
           $p = Start-Process msiexec.exe -ArgumentList '/i', "`"$($msi.FullName)`"", '/qn', '/l*v', "`"$log`"" -Wait -PassThru
           if ($p.ExitCode -ne 0) { Get-Content $log -Tail 40; throw "msiexec exit $($p.ExitCode)" }
-          $exe = Get-ChildItem "$env:LOCALAPPDATA", "$env:ProgramFiles" -Recurse -Filter Library.exe -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $exe) { throw 'Library.exe not found after install' }
+          $exe = Get-ChildItem "$env:LOCALAPPDATA", "$env:ProgramFiles" -Recurse -Filter Omni.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { throw 'Omni.exe not found after install' }
           & ./scripts/smoke-windows.ps1 $exe.FullName
           # Sync's own check in the installed runtime: certificate, TLS with EC keys, the HTTP server, a loopback pairing.
           $check = Start-Process $exe.FullName -ArgumentList '--check-sync' -Wait -PassThru
-          if ($check.ExitCode -ne 0) { throw "The installed Library failed its sync check (exit $($check.ExitCode))" }
+          if ($check.ExitCode -ne 0) { throw "The installed Omni failed its sync check (exit $($check.ExitCode))" }
           New-Item -ItemType Directory -Force windows-out | Out-Null
           Copy-Item $msi.FullName "windows-out/library-windows-v$env:GITHUB_RUN_NUMBER.msi"
       - uses: actions/upload-artifact@v4

@@ -27,7 +27,7 @@ object HttpDownloader : Downloader {
             c.connectTimeout = 15_000
             c.readTimeout = 60_000
             c.instanceFollowRedirects = true
-            c.setRequestProperty("User-Agent", "Library/1 (personal app)")
+            c.setRequestProperty("User-Agent", "Omni/1 (personal app)")
             if (c.responseCode !in 200..299) throw IOException("The server answered ${c.responseCode}")
             val total = c.contentLengthLong.takeIf { it > 0 }
             to.parentFile?.mkdirs()

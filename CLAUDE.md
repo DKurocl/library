@@ -23,8 +23,8 @@ For Pixel APK tasks, read .agents/skills/pixel-apk/SKILL.md.
 
 ## Working mode (owner, 2026-12-19)
 
-- Work on Library for Windows locally. Do not push, open PRs or wait for CI until the owner says it is ready; then push
-  once. Install it on the owner's PC with a higher `LIBRARY_BUILD` each time.
+- Work on Omni (the Windows app; the phone app is Library) locally. Do not push, open PRs or wait for CI until the owner says it is ready; then push
+  once. Install it on the owner's PC with a higher `OMNI_BUILD` each time.
 - Run only the checks the change touches (desktop tests, the gallery screens it changes); the full gate before the push.
 - Target only Windows 11 x64 on the owner's hardware (Ryzen 7 7800X3D, 32 GB, RTX 3070 Ti) and newer: no fallbacks for
   old Windows, old GPUs or old JDKs.
