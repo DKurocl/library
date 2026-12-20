@@ -1,5 +1,8 @@
 //! The tray icon: Omni's four tools as one flat glyph, white on a dark taskbar and near black on a light one, drawn at
 //! the tray's own pixel size so it stays sharp at every scale. Left click opens Omni; the menu has Open and Quit.
+// Clippy 0.1.99 flags the const thread_local initializer below as not const.
+#![allow(clippy::missing_const_for_thread_local)]
+
 use crate::win::reg_dword;
 use std::cell::RefCell;
 use tray_icon::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};

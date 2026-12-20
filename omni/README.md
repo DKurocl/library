@@ -56,3 +56,5 @@ and about 100 MB stays after it closes, because the GPU driver stays loaded.
 - `src/startup.rs`: Start with Windows (the per-user Run list).
 - `src/win.rs`: registry helpers.
 - `assets/omni.ico`, `assets/omni.png`: the app icon, drawn by `../desktop/icons/omni_icon.py`.
+- `scripts/measure.ps1`: memory and CPU in the tray, with the window open and after it closes.
+- `AGENTS.md`: decisions, limits and checks for anyone working on Omni.
