@@ -1,0 +1,34 @@
+import { ScrollView, Switch } from "std-widgets.slint";
+import { PageTitle, SectionTitle, Card, Row, Value } from "../parts.slint";
+
+export component SettingsPage inherits ScrollView {
+    in property <bool> startup;
+    in property <string> version;
+    in property <string> memory;
+    callback startup-toggled(bool);
+    VerticalLayout {
+        padding: 32px;
+        spacing: 20px;
+        alignment: start;
+        PageTitle { text: "Settings"; }
+        Card {
+            Row {
+                label: "Start with Windows";
+                summary: "Omni waits in the tray from sign-in, with its window closed";
+                Switch {
+                    checked: startup;
+                    toggled => { root.startup-toggled(self.checked); }
+                }
+            }
+        }
+        SectionTitle { text: "About"; }
+        Card {
+            Row { label: "Version"; Value { text: version; } }
+            Row {
+                label: "Memory in use";
+                summary: "Closing the window frees it and its pages; the tray alone stays";
+                Value { text: memory; }
+            }
+        }
+    }
+}

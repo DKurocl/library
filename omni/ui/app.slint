@@ -1,0 +1,100 @@
+// Omni's window: pages down the left, the open page on the right. Each page is a module (src/modules); adding one is
+// three steps, listed in README.md.
+import { Palette } from "std-widgets.slint";
+import { Glyphs } from "parts.slint";
+import { OverviewPage, Fact } from "pages/overview.slint";
+import { SettingsPage } from "pages/settings.slint";
+
+export { Fact }
+
+export struct PageInfo { id: string, title: string, glyph: string }
+
+component NavItem inherits Rectangle {
+    in property <PageInfo> page;
+    in property <bool> selected;
+    callback clicked;
+    height: 36px;
+    border-radius: 6px;
+    background: selected ? Palette.foreground.transparentize(0.94) : touch.has-hover ? Palette.foreground.transparentize(0.96) : transparent;
+    // The pill on the left of the open page, as in Windows 11 Settings.
+    Rectangle {
+        x: 0;
+        width: 3px;
+        height: selected ? 16px : 0;
+        border-radius: 1.5px;
+        background: Palette.accent-background;
+        animate height { duration: 120ms; easing: ease-out; }
+    }
+    HorizontalLayout {
+        padding-left: 14px;
+        spacing: 14px;
+        Text {
+            text: page.glyph;
+            font-family: Glyphs.font;
+            font-size: 16px;
+            vertical-alignment: center;
+            color: Palette.foreground;
+        }
+        Text {
+            text: page.title;
+            font-size: 14px;
+            vertical-alignment: center;
+            color: Palette.foreground;
+            horizontal-stretch: 1;
+        }
+    }
+    touch := TouchArea { clicked => { root.clicked(); } }
+}
+
+export component AppWindow inherits Window {
+    title: "Omni";
+    icon: @image-url("../assets/omni.png");
+    preferred-width: 1100px;
+    preferred-height: 720px;
+    min-width: 720px;
+    min-height: 480px;
+    background: Palette.background;
+
+    in property <[PageInfo]> pages;
+    in-out property <int> current;
+    callback page-chosen(int);
+
+    // The pages' own properties. A page is created only while it is open, so a closed page costs nothing.
+    in property <[Fact]> facts;
+    in property <bool> startup;
+    in property <string> version;
+    in property <string> memory;
+    callback startup-toggled(bool);
+
+    HorizontalLayout {
+        VerticalLayout {
+            width: 260px;
+            padding: 8px;
+            padding-top: 14px;
+            spacing: 2px;
+            alignment: start;
+            HorizontalLayout {
+                padding-left: 14px;
+                padding-bottom: 14px;
+                spacing: 12px;
+                Image { source: root.icon; width: 20px; height: 20px; }
+                Text { text: "Omni"; font-size: 13px; vertical-alignment: center; color: Palette.foreground; }
+            }
+            for page[i] in pages: NavItem {
+                page: page;
+                selected: i == current;
+                clicked => { root.page-chosen(i); }
+            }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+            if pages[current].id == "overview": OverviewPage { facts: root.facts; }
+            if pages[current].id == "settings": SettingsPage {
+                startup: root.startup;
+                version: root.version;
+                memory: root.memory;
+                startup-toggled(on) => { root.startup-toggled(on); }
+            }
+        }
+    }
+}

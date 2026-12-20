@@ -1,0 +1,6 @@
+# Built for the owner's PC and anything newer: x86-64-v3 is AVX2 (every desktop CPU since 2015, AMD and Intel). Not v4:
+# AVX-512 is on this Ryzen but missing from Intel's current desktop chips, so a v4 build could stop starting after an upgrade.
+[build]
+# Outside the repository: under the session folder the build paths pass Windows' 260 character limit.
+target-dir = "C:/Users/dkurocl/.cache/omni-target"
+rustflags = ["-C", "target-cpu=x86-64-v3"]

@@ -29,3 +29,5 @@ For Pixel APK tasks, read .agents/skills/pixel-apk/SKILL.md.
 - Target only Windows 11 x64 on the owner's hardware (Ryzen 7 7800X3D, 32 GB, RTX 3070 Ti) and newer: no fallbacks for
   old Windows, old GPUs or old JDKs.
 - Replies: short, no filler; think as much as needed.
+- Omni is being rebuilt in Rust in `omni/` (README there: rules for modules, how to add one). `desktop/` (Kotlin) stays
+  installed until its parts are carried over, then it goes.

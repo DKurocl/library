@@ -1,0 +1,54 @@
+// Shared parts of Omni's pages, in the look of Windows 11 Settings. A new page builds from these.
+import { Palette } from "std-widgets.slint";
+
+// Segoe Fluent Icons ships with Windows 11; a page's glyph is one of its code points.
+export global Glyphs {
+    out property <string> font: "Segoe Fluent Icons";
+}
+
+export component PageTitle inherits Text {
+    font-size: 28px;
+    font-weight: 600;
+    color: Palette.foreground;
+}
+
+export component SectionTitle inherits Text {
+    font-size: 14px;
+    font-weight: 600;
+    color: Palette.foreground;
+}
+
+// A card that holds rows, with a hairline border like Settings' groups.
+export component Card inherits Rectangle {
+    background: Palette.control-background;
+    border-color: Palette.border;
+    border-width: 1px;
+    border-radius: 8px;
+    VerticalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        @children
+    }
+}
+
+// One line of a card: a label, an optional second line, and whatever sits at the right (a switch, a value).
+export component Row inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> summary;
+    min-height: 56px;
+    spacing: 16px;
+    VerticalLayout {
+        alignment: center;
+        horizontal-stretch: 1;
+        Text { text: label; color: Palette.foreground; font-size: 14px; }
+        if summary != "": Text { text: summary; color: Palette.foreground.transparentize(0.35); font-size: 12px; wrap: word-wrap; }
+    }
+    @children
+}
+
+export component Value inherits Text {
+    vertical-alignment: center;
+    horizontal-alignment: right;
+    color: Palette.foreground.transparentize(0.25);
+    font-size: 14px;
+}

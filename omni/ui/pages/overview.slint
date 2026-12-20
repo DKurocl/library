@@ -1,0 +1,21 @@
+import { ScrollView } from "std-widgets.slint";
+import { PageTitle, Card, Row, Value } from "../parts.slint";
+
+export struct Fact { label: string, value: string }
+
+// This PC at a glance, read once each time the page opens.
+export component OverviewPage inherits ScrollView {
+    in property <[Fact]> facts;
+    VerticalLayout {
+        padding: 32px;
+        spacing: 20px;
+        alignment: start;
+        PageTitle { text: "This PC"; }
+        Card {
+            for fact in facts: Row {
+                label: fact.label;
+                Value { text: fact.value; }
+            }
+        }
+    }
+}
